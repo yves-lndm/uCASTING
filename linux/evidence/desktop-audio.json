@@ -1,0 +1,9 @@
+{
+  "clone_import": true,
+  "reference_playback_exit": 0,
+  "local_generation": true,
+  "generated_playback_exit": 0,
+  "assignment": true,
+  "casting_export": true,
+  "engine": "qwen3-base"
+}

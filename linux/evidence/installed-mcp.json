@@ -1,0 +1,6 @@
+{
+  "initialize": true,
+  "notification_no_reply": true,
+  "tool_count": 13,
+  "clean_stdio": true
+}

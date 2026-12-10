@@ -1,0 +1,14 @@
+test_casting_reimport_and_export (test_core.CastingTests.test_casting_reimport_and_export) ... ok
+test_catalog_matches_upstream_ids_and_counts (test_core.CastingTests.test_catalog_matches_upstream_ids_and_counts) ... ok
+test_clone_export (test_core.CastingTests.test_clone_export) ... ok
+test_corruption_not_overwritten (test_core.CastingTests.test_corruption_not_overwritten) ... ok
+test_dry_run_and_invalid_input_do_not_write (test_core.CastingTests.test_dry_run_and_invalid_input_do_not_write) ... ok
+test_mcp (test_core.CastingTests.test_mcp) ... ok
+test_roundtrip_and_remove (test_core.CastingTests.test_roundtrip_and_remove) ... ok
+test_unknown_voice_rejected (test_core.CastingTests.test_unknown_voice_rejected) ... ok
+test_upstream_behavior_reviewed (test_upstream_contract.UpstreamContract.test_upstream_behavior_reviewed) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.016s
+
+OK

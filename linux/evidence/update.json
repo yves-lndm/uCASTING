@@ -1,0 +1,11 @@
+{
+  "two_versions": true,
+  "atomic_activation": true,
+  "previous_kept": true,
+  "rollback": true,
+  "signature_rejection": true,
+  "checksum_rejection": true,
+  "path_traversal_rejection": true,
+  "reproducible_archive": true,
+  "public_release_created": false
+}

@@ -1,0 +1,5 @@
+[Unit]
+Description=Install signed and tested mCASTING Linux releases
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/mcasting-linux/app/current/linux/scripts/update.py check --config %h/.config/mcasting-linux/update.json

@@ -1,0 +1,17 @@
+/bin/sh: 1: sox: not found
+SoX could not be found!
+
+    If you do not have SoX, proceed here:
+     - - - http://sox.sourceforge.net/ - - -
+
+    If you do (or think that you should) have SoX, double-check your
+    path variables.
+    
+
+********
+Warning: flash-attn is not installed. Will only run the manual PyTorch version. Please install flash-attn for faster inference.
+********
+ 
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files:  62%|██████▏   | 8/13 [00:00<00:00, 26.27it/s]Fetching 13 files:  85%|████████▍ | 11/13 [00:20<00:03,  1.82s/it]Fetching 13 files:  92%|█████████▏| 12/13 [00:20<00:01,  1.72s/it]Fetching 13 files: 100%|██████████| 13/13 [00:20<00:00,  1.60s/it]Fetching 13 files: 100%|██████████| 13/13 [00:20<00:00,  1.60s/it]
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+{"output": "/home/yves/Projets/mCASTING-Linux/linux/evidence/clone.wav", "device": "cuda:0", "seconds": 23.78920033400209, "sample_rate": 24000}

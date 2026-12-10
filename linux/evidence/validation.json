@@ -1,0 +1,59 @@
+{
+  "cuda": {
+    "torch": "2.10.0+cu128",
+    "cuda_runtime": "12.8",
+    "available": true,
+    "name": "NVIDIA GeForce RTX 5080",
+    "capability": [
+      12,
+      0
+    ],
+    "architectures": [
+      "sm_70",
+      "sm_75",
+      "sm_80",
+      "sm_86",
+      "sm_90",
+      "sm_100",
+      "sm_120"
+    ],
+    "kernel_ok": true
+  },
+  "ui": {
+    "display": 4000,
+    "mapped": true,
+    "project": true,
+    "character": true,
+    "assignment": true,
+    "export": true,
+    "reimport": true,
+    "filter": true
+  },
+  "unit_tests": true,
+  "design_audio": true,
+  "clone_audio": true,
+  "desktop_audio": {
+    "clone_import": true,
+    "reference_playback_exit": 0,
+    "local_generation": true,
+    "generated_playback_exit": 0,
+    "assignment": true,
+    "casting_export": true,
+    "engine": "qwen3-base"
+  },
+  "design.wav": {
+    "seconds": 3.44,
+    "sample_rate": 24000,
+    "rms": 0.10302802642588785
+  },
+  "clone.wav": {
+    "seconds": 3.76,
+    "sample_rate": 24000,
+    "rms": 0.08750672518800091
+  },
+  "desktop-generated.wav": {
+    "seconds": 2.56,
+    "sample_rate": 24000,
+    "rms": 0.09863790877662933
+  }
+}

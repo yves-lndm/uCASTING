@@ -1,0 +1,10 @@
+{
+  "display": 4000,
+  "mapped": true,
+  "project": true,
+  "character": true,
+  "assignment": true,
+  "export": true,
+  "reimport": true,
+  "filter": true
+}

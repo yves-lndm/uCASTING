@@ -1,0 +1,138 @@
+"""Project/casting formats adapted from Sources/Core (MIT, Starbudweiser)."""
+import copy
+import fcntl
+import json
+import os
+import tempfile
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+from .catalog import recipes, LANGUAGES, sample_text
+
+def uid(): return str(uuid.uuid4()).upper()
+
+def atomic_json(path, value):
+    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.'+path.name)
+    try:
+        with os.fdopen(fd, 'w') as f:
+            json.dump(value, f, ensure_ascii=False, indent=2, sort_keys=True); f.write('\n'); f.flush(); os.fsync(f.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp): os.unlink(tmp)
+
+class Store:
+    def __init__(self, home=None):
+        self.home = Path(home or os.environ.get('MCASTING_DATA', Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'mcasting-linux')).expanduser().resolve()
+        self.home.mkdir(parents=True, exist_ok=True)
+        self.audio = self.home/'audio'; self.audio.mkdir(exist_ok=True)
+    @contextmanager
+    def lock(self, name='data'):
+        with (self.home/(name+'.lock')).open('a') as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            yield
+    def load(self, name, default):
+        path = self.home/(name+'.json')
+        # Corrupt files are surfaced, never silently replaced.
+        return json.loads(path.read_text()) if path.exists() else copy.deepcopy(default)
+    def save(self, name, value): atomic_json(self.home/(name+'.json'),value)
+    def projects(self): return self.load('projects',[])
+    def voices(self): return self.load('voices',recipes())
+    def project(self, key): return find(self.projects(),key)
+    def voice(self, key): return find(self.voices(),key)
+    def import_project(self, spec, name=None, dry_run=False, mode='merge'):
+        if isinstance(spec,list): spec={'characters':spec}
+        if spec.get('format', 'mcasting-project/1') != 'mcasting-project/1': raise ValueError('Format de projet inconnu')
+        name = name or spec.get('name')
+        if not isinstance(name,str) or not name.strip(): raise ValueError('Nom du projet requis')
+        if mode not in ('merge','replace'): raise ValueError('Mode inconnu')
+        languages = spec.get('languages') or [spec.get('lang','fr')]
+        if not isinstance(languages,list) or not 1<=len(languages)<=2 or any(l not in LANGUAGES for l in languages): raise ValueError('Choisir une ou deux langues Qwen valides')
+        folder = spec.get('folder')
+        if folder and not Path(folder).is_absolute(): raise ValueError('Le dossier cible doit être absolu')
+        with self.lock():
+            projects = self.projects()
+            p = next((p for p in projects if p['name'].casefold()==name.casefold()),None)
+            created = p is None
+            if created:
+                p = dict(id=uid(),name=name,lang=languages[0],langs=languages,characters=[]); projects.append(p)
+            p['lang']=languages[0]; p['langs']=languages
+            if folder: p['folder']=folder
+            seen=set(); added=[]; updated=[]
+            items=spec.get('characters',[])
+            if not isinstance(items,list): raise ValueError('characters doit être un tableau')
+            for it in items:
+                if not isinstance(it,dict) or not isinstance(it.get('name'),str) or not it['name'].strip(): raise ValueError('Personnage sans nom')
+                key=it.get('id') or it.get('key')
+                c = next((c for c in p['characters'] if key and (c.get('key')==key or c['id']==key)),None)
+                if c is None: c=next((c for c in p['characters'] if c['name'].casefold()==it['name'].casefold()),None)
+                if c is None:
+                    c=dict(id=uid(),name=it['name'],role='',lines=[],style=''); p['characters'].append(c); added.append(it['name'])
+                else: updated.append(it['name'])
+                if c['id'] in seen: raise ValueError('Personnage en double dans cet import')
+                seen.add(c['id']); c['name']=it['name']
+                if key: c['key']=key
+                for src,dst in [('role','role'),('notes','notes'),('kind','kind'),('line_count','lineCount'),('current_voice','current')]:
+                    if src in it: c[dst]=it[src]
+                if 'lines' in it:
+                    lines=it['lines']
+                    if isinstance(lines,dict):
+                        if any(not isinstance(v,list) or any(not isinstance(s,str) for s in v) for v in lines.values()): raise ValueError('Répliques invalides')
+                        c['altLines']=lines; lines=lines.get(p['lang'],next(iter(lines.values()),[]))
+                    if not isinstance(lines,list) or any(not isinstance(s,str) for s in lines): raise ValueError('Répliques invalides')
+                    c['lines']=lines
+                # Round-trip exports may supply casting; existing assignments always win.
+                if not c.get('voiceID') and it.get('casting'):
+                    casting=it['casting']; self.voice(casting['voice_id']); c['voiceID']=casting['voice_id']; c['style']=casting.get('style','')
+            if mode=='replace': p['characters']=[c for c in p['characters'] if c['id'] in seen]
+            if not dry_run: self.save('projects',projects)
+            return dict(project=p['id'],project_created=created,created=added,updated=updated,dry_run=dry_run)
+    def edit_character(self, project, character, **values):
+        with self.lock():
+            projects=self.projects(); p=find(projects,project); c=find(p['characters'],character)
+            if 'voiceID' in values and values['voiceID']: self.voice(values['voiceID'])
+            if any(k not in ('name','role','lines','style','voiceID','notes') for k in values): raise ValueError('Champ non modifiable')
+            c.update(values); self.save('projects',projects)
+            return c
+    def remove_character(self, project, character):
+        with self.lock():
+            projects=self.projects(); p=find(projects,project); c=find(p['characters'],character)
+            p['characters'].remove(c); self.save('projects',projects)
+    def export_project(self, key):
+        p=self.project(key)
+        chars=[]
+        for c in p['characters']:
+            it=dict(id=c.get('key',c['id']),name=c['name'],role=c['role'],lines=c.get('altLines') or c['lines'])
+            for a,b in [('notes','notes'),('kind','kind'),('lineCount','line_count'),('current','current_voice')]:
+                if a in c: it[b]=c[a]
+            if c.get('voiceID'): it['casting']=dict(voice_id=c['voiceID'],style=c.get('style',''))
+            chars.append(it)
+        return dict(format='mcasting-project/1',name=p['name'],lang=p['lang'],languages=p['langs'],folder=p.get('folder'),characters=chars)
+    def casting(self,key):
+        p=self.project(key); voices={v['id']:v for v in self.voices()}; out={}
+        for c in p['characters']:
+            if not c.get('voiceID'): continue
+            v=voices[c['voiceID']]
+            samples={l:str((self.audio/f).resolve()) for l,f in v['samples'].items()}
+            timbre='fr' if 'fr' in samples else next(iter(sorted(samples)),p['lang'])
+            lang=p['lang'] if p['lang'] in samples else timbre
+            e=dict(voice_id=v['id'],engine=v['engine'],recipe=v['recipe'],style=c.get('style',''),name=c['name'],role=c['role'],samples=samples)
+            if samples:
+                e['sample']=samples[lang]
+                if not v.get('refAudio'):
+                    e.update(timbre_ref_audio=samples[timbre],timbre_ref_text=sample_text(v,timbre))
+            if v.get('refAudio'): e.update(ref_audio=str((self.audio/v['refAudio']).resolve()),ref_text=v.get('refText',''))
+            if c.get('altLines'): e['lines_alt']=c['altLines']
+            if c.get('assigned'): e['assigned_lines']=c['assigned']
+            if v['engine'].startswith('qwen3'): e['acting_model']='Qwen/Qwen3-TTS-12Hz-0.6B-Base'
+            out[c['id']]=e
+        return dict(format='mcasting/1',project=p['name'],lang=p['lang'],languages=p['langs'],characters=out)
+    def write_casting(self,key,folder=None):
+        p=self.project(key); folder=folder or p.get('folder')
+        if not folder or not Path(folder).is_absolute(): raise ValueError('Choisir un dossier cible absolu')
+        path=Path(folder)/'casting.json'; atomic_json(path,self.casting(key)); return str(path)
+
+def find(items,key):
+    for item in items:
+        if item['id']==key or item['name'].casefold()==str(key).casefold(): return item
+    raise ValueError(f'Identifiant inconnu : {key}')

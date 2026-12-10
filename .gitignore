@@ -5,3 +5,11 @@ dist/
 PASSATION_*.md
 essais_cartoon/
 demo/
+
+.runtime/
+__pycache__/
+*.pyc
+.linux-build/
+linux/evidence/*.wav
+linux/evidence/*-request.json
+linux/evidence/*-state/
