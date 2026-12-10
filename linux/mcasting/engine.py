@@ -55,6 +55,8 @@ def generate(store, voice_id, text, lang='fr', style='', device='auto'):
             if text==sample_text(voice,lang) and not style: return str(sample_path)
             request.update(kind='base',ref_audio=str(sample_path),ref_text=sample_text(voice,lang))
         _run(request)
+        from .core import atomic_json
+        atomic_json(dest.with_suffix('.wav.json'),{'voice_id':voice_id})
         return str(dest)
 
 def _run(request):
@@ -74,3 +76,33 @@ def import_clone(store, file, name, transcript, lang='fr', start=0, seconds=20):
     with store.lock():
         voices=store.voices(); voices.append(voice); store.save('voices',voices)
     return voice
+
+def replace_clone(store, voice_id, file, transcript, lang='fr', start=0, seconds=20):
+    """v2.8.0 replaceSource: stable identity/details/casting, fresh reference and cache."""
+    if not transcript.strip(): raise ValueError('Transcription exacte requise')
+    if lang not in LANGUAGES or start<0 or not 1<=seconds<=30: raise ValueError('Langue ou extrait invalide')
+    old=store.voice(voice_id)
+    if not old.get('custom') or not old.get('refAudio'): raise ValueError('Seule une voix clonée peut recevoir un nouveau fichier')
+    rel='clone-reference-'+uid()+'.wav'; dest=store.audio/rel
+    with store.lock('compute'):
+        try:
+            subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-i',str(Path(file).resolve()),'-t',str(seconds),'-ac','1','-ar','24000',str(dest)],check=True)
+            with store.lock():
+                voices=store.voices(); v=next(v for v in voices if v['id']==voice_id)
+                if v.get('source') and not v.get('sourceTitle') and v['source'].startswith('mTALKIE · '):
+                    v['sourceTitle']=v['source'].split(' · ',1)[1];v['sourceKind']=v.get('sourceKind','game')
+                v.update(refAudio=rel,refText=transcript,samples={lang:rel},source=str(file))
+                store.save('voices',voices)
+        except Exception:
+            dest.unlink(missing_ok=True);raise
+        shared={p for voice in voices for p in list(voice['samples'].values())+[voice.get('refAudio')] if p}
+        for path in set(old['samples'].values())|{old['refAudio']}:
+            target=(store.audio/path).resolve()
+            if path not in shared and target.is_relative_to(store.audio):target.unlink(missing_ok=True)
+        # New requests include the changed reference in their hash, so old caches cannot be reused.
+        for path in store.audio.glob('line-*.wav.json'):
+            try:
+                if json.loads(path.read_text()).get('voice_id')==voice_id:
+                    path.with_suffix('').unlink(missing_ok=True);path.unlink()
+            except (OSError,ValueError):pass
+        return v

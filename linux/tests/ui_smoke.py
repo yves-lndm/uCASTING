@@ -9,8 +9,11 @@ from mcasting.ui import App
 
 def run():
     with tempfile.TemporaryDirectory() as tmp:
-        root=tk.Tk(); store=Store(Path(tmp)/'data'); app=App(root,store); root.update()
+        root=tk.Tk(); store=Store(Path(tmp)/'data'); app=App(root,store); root.geometry('1100x820'); root.update()
         assert root.winfo_viewable()
+        assert app.text.winfo_viewable(), 'Generation text hidden below window'
+        assert app.text.winfo_rooty()+app.text.winfo_height()<root.winfo_rooty()+root.winfo_height(), 'Generation controls clipped'
+        assert app.lines.winfo_viewable(), 'Character lines hidden below window'
         with patch('mcasting.ui.simpledialog.askstring',return_value='Test interface Jupiter'),patch('mcasting.ui.filedialog.askdirectory',return_value=tmp):app.new_project()
         with patch('mcasting.ui.simpledialog.askstring',return_value='Narratrice'):app.add_character()
         cid=app.characters.get_children()[0]; app.characters.selection_set(cid); root.update(); app.select_character()

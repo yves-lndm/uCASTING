@@ -25,6 +25,11 @@ def run():
         clones=[v for v in store.voices() if v.get('refAudio')];assert len(clones)==1
         vid=clones[0]['id']; app.voices.selection_set(vid);app.assign();app.preview();root.update()
         app.player.wait(timeout=20);assert app.player.returncode==0,'Playback failed'
+        old=store.voice(vid)['refAudio']; app.voices.selection_set(vid); app.prepare_replacement()
+        renamed=Path(tmp)/'reference-renamed.wav'; shutil.copyfile(ROOT/'linux/evidence/design.wav',renamed); app.clone_file.set(str(renamed));app.rights.set(True);app.clone();finish()
+        assert store.voice(vid)['id']==vid and store.voice(vid)['refAudio']!=old
+        assert store.project(app.project_id)['characters'][0]['voiceID']==vid and not (store.audio/old).exists()
+        app.voices.selection_set(vid)
         app.text.delete('1.0','end');app.text.insert('1.0','Le projet de casting est prêt sur Jupiter.');app.generate();finish()
         assert app.audio and Path(app.audio).is_file(); app.player.wait(timeout=20);assert app.player.returncode==0
         with patch('mcasting.ui.filedialog.askdirectory',return_value=tmp):app.export_casting()
@@ -32,5 +37,5 @@ def run():
         assert entry['voice_id']==vid and Path(entry['ref_audio']).exists()
         shutil.copyfile(app.audio,ROOT/'linux/evidence/desktop-generated.wav')
         root.destroy()
-        return dict(clone_import=True,reference_playback_exit=0,local_generation=True,generated_playback_exit=0,assignment=True,casting_export=True,engine=entry['engine'])
+        return dict(clone_import=True,reference_replacement=True,casting_preserved_on_replacement=True,reference_playback_exit=0,local_generation=True,generated_playback_exit=0,assignment=True,casting_export=True,engine=entry['engine'])
 if __name__=='__main__':print(json.dumps(run(),indent=2))

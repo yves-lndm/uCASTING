@@ -17,4 +17,5 @@ python3 - "$TAG" <<'PY'
 import json,subprocess,sys
 from pathlib import Path
 p=Path('linux/upstream.json'); d=json.loads(p.read_text()); d.update(tag=sys.argv[1],commit=subprocess.check_output(['git','rev-parse',sys.argv[1]+'^{commit}'],text=True).strip(),linux_version=sys.argv[1][1:]+'-linux.1');p.write_text(json.dumps(d,indent=2)+'\n')
+r=Path('linux/README.md'); lines=r.read_text().splitlines(); lines=[f"Version locale **{d['linux_version']}**, issue du tag officiel **{d['tag']}** (`{d['commit']}`)." if line.startswith('Version locale **') else line for line in lines]; r.write_text('\n'.join(lines)+'\n')
 PY

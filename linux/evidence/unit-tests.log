@@ -1,3 +1,7 @@
+test_reference_replacement_preserves_identity_details_casting (test_clone_replace.ReplaceReference.test_reference_replacement_preserves_identity_details_casting) ... [in#0 @ 0x628c70912d80] Error opening input: No such file or directory
+Error opening input file /tmp/tmpaehq8m6k/missing.wav.
+Error opening input files: No such file or directory
+ok
 test_casting_reimport_and_export (test_core.CastingTests.test_casting_reimport_and_export) ... ok
 test_catalog_matches_upstream_ids_and_counts (test_core.CastingTests.test_catalog_matches_upstream_ids_and_counts) ... ok
 test_clone_export (test_core.CastingTests.test_clone_export) ... ok
@@ -9,6 +13,6 @@ test_unknown_voice_rejected (test_core.CastingTests.test_unknown_voice_rejected)
 test_upstream_behavior_reviewed (test_upstream_contract.UpstreamContract.test_upstream_behavior_reviewed) ... ok
 
 ----------------------------------------------------------------------
-Ran 9 tests in 0.016s
+Ran 10 tests in 0.099s
 
 OK

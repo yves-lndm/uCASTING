@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 from .core import Store
+from . import __version__
 from .catalog import LANGUAGES
 from .engine import generate
 
@@ -59,7 +60,7 @@ def handle(store,msg):
     if 'id' not in msg:return None
     response={'jsonrpc':'2.0','id':msg['id']}
     method=msg.get('method'); args=msg.get('params',{})
-    if method=='initialize':response['result']={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'mcasting-linux','version':'2.7.3-linux.2'}}
+    if method=='initialize':response['result']={'protocolVersion':'2024-11-05','capabilities':{'tools':{}},'serverInfo':{'name':'mcasting-linux','version':__version__}}
     elif method=='ping':response['result']={}
     elif method=='tools/list':response['result']={'tools':[{'name':name,'description':name.replace('_',' '),'inputSchema':{'type':'object','properties':{k:{'type':'string','description':d} for k,d in props.items()},'required':required}} for name,(props,required) in SPECS.items()]}
     elif method=='tools/call':

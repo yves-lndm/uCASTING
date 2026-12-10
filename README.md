@@ -68,3 +68,7 @@ DEV=1 ./build_app.sh      # development edition (separate bundle id and data fol
 ```
 
 Interface languages: French, English, Spanish, Italian (follows the system language). Voice languages: see above. Design: Flat Mat.
+
+## Ubuntu / Linux
+
+Port Ubuntu x86_64, lanceur, moteur Qwen/PyTorch CUDA isolé et état des fonctionnalités : [linux/README.md](linux/README.md).

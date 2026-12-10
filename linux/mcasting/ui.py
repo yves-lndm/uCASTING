@@ -8,13 +8,13 @@ from tkinter import ttk, filedialog, simpledialog, messagebox
 from pathlib import Path
 from .catalog import LANGUAGES, sample_text
 from .core import Store, atomic_json
-from . import engine
+from . import engine, __version__
 
 class App:
     def __init__(self, root, store=None):
         self.root=root; self.store=store or Store(); self.project_id=None; self.character_id=None; self.audio=None
-        self.jobs=queue.Queue(); self.busy=False
-        root.title('mCASTING · Ubuntu'); root.geometry('1250x820'); root.minsize(1000,680)
+        self.jobs=queue.Queue(); self.busy=False; self.replacing=None
+        root.title('mCASTING · Ubuntu'); root.geometry('1250x820'); root.minsize(1100,820)
         style=ttk.Style(); style.theme_use('clam')
         style.configure('.',font=('Sans',11),background='#eee9df',foreground='#283746')
         style.configure('Treeview',background='#fffdf8',fieldbackground='#fffdf8',rowheight=29)
@@ -32,7 +32,7 @@ class App:
         split=ttk.Panedwindow(casting,orient='horizontal'); split.pack(fill='both',expand=True)
         left=ttk.Frame(split); right=ttk.Frame(split); split.add(left,weight=1); split.add(right,weight=2)
         ttk.Label(left,text='Personnages').pack(anchor='w')
-        self.characters=self.tree(left,('role','voice'),('Rôle','Voix'),height=11)
+        self.characters=self.tree(left,('role','voice'),('Rôle','Voix'),height=3)
         self.characters.bind('<<TreeviewSelect>>',lambda _:self.select_character())
         row=ttk.Frame(left); row.pack(fill='x',pady=8)
         for label,fn in [('Ajouter',self.add_character),('Supprimer',self.remove_character)]: ttk.Button(row,text=label,command=self.guard(fn)).pack(side='left',padx=3)
@@ -48,10 +48,11 @@ class App:
         self.search.trace_add('write',lambda *_:self.refresh_voices())
         for var,values,width in [(self.gender,['Tous','man','woman','child','animal','creature','clones'],10),(self.lang,list(LANGUAGES),5)]:
             cb=ttk.Combobox(filters,textvariable=var,values=values,state='readonly',width=width); cb.pack(side='left',padx=4); cb.bind('<<ComboboxSelected>>',lambda _:self.refresh_voices())
-        self.voices=self.tree(right,('type','tone','sample'),('Type','Tonalité','Extrait'),height=14)
+        self.voices=self.tree(right,('type','tone','sample'),('Type','Tonalité','Extrait'),height=6)
         self.voices.bind('<<TreeviewSelect>>',lambda _:self.voice_details())
         self.details=tk.StringVar(value='Choisissez une voix pour voir sa recette.')
-        ttk.Label(right,textvariable=self.details,wraplength=570).pack(fill='x',pady=8)
+        detail_label=ttk.Label(right,textvariable=self.details,wraplength=570); detail_label.pack(fill='x',pady=8)
+        right.bind('<Configure>',lambda e:detail_label.configure(wraplength=max(200,e.width-12)))
         actions=ttk.Frame(right); actions.pack(fill='x')
         ttk.Button(actions,text='Écouter / créer extrait',command=self.guard(self.preview)).pack(side='left',padx=3)
         ttk.Button(actions,text='Attribuer la voix',command=self.guard(self.assign)).pack(side='left',padx=3)
@@ -61,7 +62,13 @@ class App:
         actions=ttk.Frame(right); actions.pack(fill='x',pady=8)
         ttk.Button(actions,text='Générer localement',command=self.guard(self.generate)).pack(side='left',padx=3)
         ttk.Button(actions,text='Lire le dernier audio',command=self.guard(self.play)).pack(side='left',padx=3)
-        clone=ttk.Frame(self.tabs,padding=20); self.tabs.add(clone,text='  Clonage vocal  ')
+        clone_tab=ttk.Frame(self.tabs); self.tabs.add(clone_tab,text='  Clonage vocal  ')
+        canvas=tk.Canvas(clone_tab,highlightthickness=0,background='#eee9df')
+        scrollbar=ttk.Scrollbar(clone_tab,orient='vertical',command=canvas.yview); canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side='right',fill='y'); canvas.pack(side='left',fill='both',expand=True)
+        clone=ttk.Frame(canvas,padding=20); clone_window=canvas.create_window(0,0,window=clone,anchor='nw')
+        clone.bind('<Configure>',lambda _:canvas.configure(scrollregion=canvas.bbox('all')))
+        canvas.bind('<Configure>',lambda e:canvas.itemconfigure(clone_window,width=e.width))
         ttk.Label(clone,text='Importer une référence vocale',style='Title.TLabel').pack(anchor='w')
         ttk.Label(clone,text='Utilisez une voix que vous avez le droit d’utiliser. WAV, MP3 et M4A sont convertis localement avec FFmpeg.\nLa transcription doit correspondre exactement à l’extrait sélectionné.').pack(anchor='w',pady=12)
         self.clone_name=tk.StringVar(); self.clone_file=tk.StringVar(); self.start=tk.StringVar(value='0'); self.seconds=tk.StringVar(value='20')
@@ -71,9 +78,12 @@ class App:
         ttk.Label(clone,text='Transcription exacte · langue choisie dans le casting').pack(anchor='w',pady=(15,0))
         self.transcript=tk.Text(clone,height=4,width=80); self.transcript.pack(anchor='w')
         self.rights=tk.BooleanVar(); ttk.Checkbutton(clone,text='Je dispose des droits sur cette référence vocale.',variable=self.rights).pack(anchor='w',pady=12)
-        ttk.Button(clone,text='Ajouter la voix clonée',command=self.guard(self.clone)).pack(anchor='w')
+        ttk.Button(clone,text='Préparer le remplacement de la voix sélectionnée',command=self.guard(self.prepare_replacement)).pack(anchor='w',pady=4)
+        ttk.Button(clone,text='Enregistrer la référence (ajout ou remplacement)',command=self.guard(self.clone)).pack(anchor='w')
+        ttk.Button(clone,text='Annuler le remplacement / nouvelle voix',command=self.cancel_replacement).pack(anchor='w',pady=4)
+        self.clone_mode=tk.StringVar(value='Nouvelle voix'); ttk.Label(clone,textvariable=self.clone_mode).pack(anchor='w')
         info=ttk.Frame(self.tabs,padding=20); self.tabs.add(info,text='  Installation et informations  ')
-        info_text=(f'mCASTING Ubuntu 2.7.3-linux.2\nSources amont : Starbudweiser · licence MIT (LICENSE).\n\nDonnées : {self.store.home}\nMoteur privé : {engine.python()}\n\nLe premier extrait télécharge Qwen VoiceDesign (~4 Go). Les répliques utilisent Qwen Base\npour préserver le timbre de l’extrait. Le premier calcul peut prendre plusieurs minutes.\nCUDA est utilisé uniquement après un calcul de vérification ; repli CPU sinon.\n\nServeur MCP : linux/mcasting-mcp (stdio).\nMises à jour : publication distante en attente de validation du propriétaire GitHub.\n\nPortage initial : émotions conservées dans l’export, mais non appliquées par Qwen Base.\nBase de répliques, bruitages, services cloud et transcription automatique non portés.\n\nCode MIT : Copyright (c) 2026 Starbudweiser. Modèles Qwen : Apache-2.0.\nRéférences audio : droits à vérifier pour chaque source. Aucune voix tierce fournie.')
+        info_text=(f'mCASTING Ubuntu {__version__}\nSources amont : Starbudweiser · licence MIT (LICENSE).\n\nDonnées : {self.store.home}\nMoteur privé : {engine.python()}\n\nLe premier extrait télécharge Qwen VoiceDesign (~4 Go). Les répliques utilisent Qwen Base\npour préserver le timbre de l’extrait. Le premier calcul peut prendre plusieurs minutes.\nCUDA est utilisé uniquement après un calcul de vérification ; repli CPU sinon.\n\nServeur MCP : linux/mcasting-mcp (stdio).\nMises à jour : publication distante en attente de validation du propriétaire GitHub.\n\nPortage initial : émotions conservées dans l’export, mais non appliquées par Qwen Base.\nBase de répliques, bruitages, services cloud et transcription automatique non portés.\n\nCode MIT : Copyright (c) 2026 Starbudweiser. Modèles Qwen : Apache-2.0.\nRéférences audio : droits à vérifier pour chaque source. Aucune voix tierce fournie.')
         ttk.Label(info,text=info_text,justify='left').pack(anchor='w')
         self.status=tk.StringVar(value='Prêt · aucune génération en cours'); ttk.Label(base,textvariable=self.status).pack(fill='x')
         self.refresh_projects(); self.refresh_voices(); root.after(100,self.poll)
@@ -186,12 +196,22 @@ class App:
         if hasattr(self,'player') and self.player.poll() is None:self.player.terminate()
         self.player=subprocess.Popen(['ffplay','-nodisp','-autoexit','-loglevel','error',self.audio],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         self.status.set('Lecture : '+self.audio)
+    def prepare_replacement(self):
+        v=self.store.voice(self.voice_id())
+        if not v.get('refAudio'):raise ValueError('Sélectionnez une voix clonée dans le casting')
+        self.replacing=v['id']; self.clone_name.set(v['name']); self.transcript.delete('1.0','end'); self.transcript.insert('1.0',v.get('refText','')); self.rights.set(False)
+        self.clone_mode.set('Remplacement : '+v['name']+' · identité, fiche et casting conservés')
+        self.tabs.select(1)
+    def cancel_replacement(self):
+        self.replacing=None; self.clone_mode.set('Nouvelle voix')
     def clone(self):
         if not self.rights.get():raise ValueError('Confirmez vos droits sur la voix')
         file,name,text,lang=self.clone_file.get(),self.clone_name.get(),self.transcript.get('1.0','end').strip(),self.lang.get()
         start,seconds=float(self.start.get()),float(self.seconds.get())
-        def done(v):self.refresh_voices(); self.tabs.select(0); self.status.set('Référence ajoutée : '+v['name'])
-        self.work(lambda:engine.import_clone(self.store,file,name,text,lang,start,seconds),done)
+        replacing=self.replacing
+        def done(v):
+            self.cancel_replacement(); self.refresh_voices(); self.tabs.select(0); self.status.set('Référence enregistrée : '+v['name'])
+        self.work(lambda:engine.replace_clone(self.store,replacing,file,text,lang,start,seconds) if replacing else engine.import_clone(self.store,file,name,text,lang,start,seconds),done)
 
 def main():
     root=tk.Tk(); App(root); root.mainloop()

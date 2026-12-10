@@ -1,6 +1,6 @@
 # PREPARED ONLY. Install under .github/workflows after owner/visibility approval.
 # Configure a dedicated trusted runner (labels below), environment linux-release
-# with required human review, and its ED25519 RELEASE_SIGNING_KEY secret.
+# and its ED25519 RELEASE_SIGNING_KEY secret.
 name: Validate and publish Ubuntu release
 on:
   schedule:
@@ -24,8 +24,8 @@ jobs:
       - name: Detect stable release
         id: detect
         run: |
-          python3 linux/scripts/check-upstream.py > latest.json
-          echo "tag=$(python3 -c 'import json;print(json.load(open("latest.json"))["latest"])')" >> "$GITHUB_OUTPUT"
+          python3 linux/scripts/check-upstream.py > "$RUNNER_TEMP/mcasting-latest.json"
+          echo "tag=$(python3 -c 'import json,os;print(json.load(open(os.environ["RUNNER_TEMP"]+"/mcasting-latest.json"))["latest"])')" >> "$GITHUB_OUTPUT"
           echo "changed=$(python3 -c 'import json;print(str(json.load(open("latest.json"))["update_available"]).lower())')" >> "$GITHUB_OUTPUT"
       - name: Apply upstream changes without ignoring conflicts
         if: steps.detect.outputs.changed == 'true'
