@@ -10,6 +10,7 @@ def run():
     assert Path(git('rev-parse','--show-toplevel').decode().strip()).resolve()==ROOT
     allowed_dirs={'Resources','Sources','assets','docs','maquettes','linux','.github'}
     allowed_files={'ARCHITECTURE.md','ETAT.md','Icon\r','LICENSE','README.md','build_app.sh','release.sh','.gitignore'}
+    upstream=json.loads((ROOT/'linux/upstream.json').read_text())['tag']
     files=[f.decode() for f in git('ls-files','-z').split(b'\0') if f]
     forbidden=[];sensitive=[]
     patterns=[rb'gh[pousr]_[A-Za-z0-9]{20,}',rb'github_pat_[A-Za-z0-9_]{20,}',rb'AKIA[0-9A-Z]{16}',rb'hf_[A-Za-z0-9]{25,}',rb'-----BEGIN (?:OPENSSH |RSA |EC |ENCRYPTED )?PRIVATE KEY-----']
@@ -21,10 +22,10 @@ def run():
         if p.is_file() and any(re.search(pattern,p.read_bytes()) for pattern in patterns):sensitive.append(name)
     assert not forbidden, 'Files outside uCASTING publication scope: '+repr(forbidden)
     assert not sensitive, 'Possible credential files: '+repr(sensitive)
-    changed=git('log','--format=','--name-only','v2.8.0..HEAD').decode().splitlines()
+    changed=git('log','--format=','--name-only',upstream+'..HEAD').decode().splitlines()
     assert all(not name or Path(name).parts[0] in ('linux','assets','.github') or name in ('README.md','.gitignore') for name in changed),'Unexpected paths in port history'
     # Scan additional port-history blobs as well as the current tree. Never print matching data.
-    objects=git('rev-list','--objects','HEAD','^v2.8.0').splitlines()
+    objects=git('rev-list','--objects','HEAD','^'+upstream).splitlines()
     for line in objects:
         oid=line.split(b' ',1)[0].decode()
         if git('cat-file','-t',oid).strip()==b'blob':

@@ -2,7 +2,7 @@
 
 Co-auteur du portage Ubuntu : **ChatGPT (OpenAI) — GPT-6, via Codex**, avec Yves. Projet amont : Starbudweiser & Claude Code (Anthropic).
 
-Version locale **2.8.0-linux.5**, issue du tag officiel **v2.8.0** (`b4c447818e2d9375b2605932320c3e92ae22a58d`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.8.0`.
+Version locale **2.9.0-linux.1**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
 
 ## Lancer sur Jupiter
 
@@ -34,7 +34,7 @@ L’onglet clonage accepte une référence locale, début/durée, langue et tran
 | Répliques multilingues, export du projet et `mcasting/1` | Porté ; structure comparée au code amont, pas de test dans une application macOS |
 | 600 recettes amont, filtres, favoris, extraits et écoute | Porté ; cartes et formes d’onde réelles, générations à la demande |
 | VoiceDesign, génération locale et conservation du timbre par clonage Base | Testé sur la RTX 5080, PyTorch 2.10.0+cu128, capacité 12.0, vrai calcul CUDA |
-| Import, découpage et remplacement d’une référence vocale (v2.8.0), transcription manuelle, clonage | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement |
+| Import, découpage et remplacement d’une référence vocale (v2.9.0), transcription manuelle, clonage | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement |
 | Dix langues de Qwen | Disponibles ; français testé, autres langues non qualifiées acoustiquement |
 | MCP stdio | 13 outils de projet/casting ; noms et paramètres compatibles pour cette sélection |
 | Base de répliques/Inbox/mTALKIE, effets de créatures et SFX | Non portés |
@@ -89,3 +89,5 @@ Les deux versions sont conservées ; les données ne sont pas rétrogradées aut
 ## Vérifications réellement exécutées
 
 Les résultats de la session sont dans `linux/evidence/` : tests unitaires/contrats, interface Qt affichée sur l’écran de Jupiter, aller-retour du casting, calcul matriciel CUDA réel, génération française VoiceDesign, clonage Base et parcours audio complet via les callbacks d’interface (lecture ffplay incluse). `update.json` consigne le test hors ligne de deux installations signées par une clé temporaire, conservation de la précédente, retour arrière, refus de signature/hash invalides et de traversée de chemins, archive reproductible. Aucune fausse release publique n’a été créée. Les fichiers WAV d’essai restent locaux et sont exclus de Git et des archives distribuées.
+
+Audit v2.9.0 : l’ajout amont concerne la suppression, après confirmation et sous verrou de calcul, des modèles optionnels MLX. Les modèles optionnels MLX ne sont pas employés par uCASTING. Les deux modèles Qwen officiels et les formats de projet/casting restent inchangés ; leur qualification CUDA et Qt est rejouée.

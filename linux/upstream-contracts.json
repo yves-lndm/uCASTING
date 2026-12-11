@@ -4,7 +4,7 @@
   "Sources/Core/ProjectImport.swift": "eed96f4296531c97dfa0d6e7b63dc9d03d49982b93785b2eb31a93515b44b238",
   "Sources/Core/Catalog.swift": "f683e1141a58321211c65d7db8b7ba95ef0d6ea7e5c53ced56a1035f5dca2586",
   "Sources/Core/Languages.swift": "e1edc50024df2d64344248894f9764e0d70ff5b2e71a63ceb1307e97f8c8b1d6",
-  "Sources/Core/Engine.swift": "741be53189939fd44583c231d0b1f9345436282bdd8ac22b83d004b5a95f3804",
+  "Sources/Core/Engine.swift": "2877ba76bc6a2d4ad2aa9793090bac0f7e05d1742351a4483630c6a5a46c94dd",
   "Sources/MCP/main.swift": "3d9e6cb3507c81abd6bf5a7310c655559725b78732b1e4bcb1350ed8fe05fe21",
   "Sources/Core/VoiceCloning.swift": "f2a777fd6b276239812b3b39cac91150750a95183442996c23dedff3c19e8657"
 }
