@@ -135,3 +135,11 @@ Preuves : `evidence/lines-final-install.json`, `lines-github-qualification.json`
 ## Nouveaux moteurs et ComfyUI — linux.5
 
 Chatterbox V3 et OmniVoice sont disponibles comme moteurs de répliques, avec des environnements séparés, des poids épinglés et une qualification CUDA française. Leurs générations sont vérifiées par reconnaissance Whisper et export `acting_model`. Le pont ComfyUI ajoute quatre nœuds audio qui appellent ces mêmes moteurs sans installer de dépendances dans ComfyUI. Les détails, workflows, limites Fish/SFX et conditions d’accès sont dans [OPTIONAL_ENGINES.md](OPTIONAL_ENGINES.md).
+
+### Installation de linux.5 sur Jupiter
+
+La release signée `linux-2.9.0-linux.5`, source `875f4c85ca63b13695f81045157dd1a9fc1c9c49`, a passé la qualification GitHub `48773344082` puis a été téléchargée, vérifiée et activée. `current` pointe vers linux.5, `previous` vers linux.4. Les tests de la version installée et les 23 outils MCP ont été vérifiés. Le pont ComfyUI correspond exactement au module livré ; sa configuration pointe vers le lien stable `app/current`. Les poids des quatre moteurs supplémentaires sont présents, SFX après activation de l’accès HF ; seul Fish reste non qualifié en génération faute de VRAM pour son déploiement officiel.
+
+35 tests unitaires, parcours Qt, reconnaissance après clonage Chatterbox/OmniVoice, bruitage SFX stéréo 44,1 kHz et exports ont passé. Huit graphes réels ComfyUI ont été exercés : quatre moteurs de clonage, deux créateurs de voix, Whisper et SFX. Le serveur privé de qualification 8199 a été arrêté ; aucune instance utilisateur n’a été fermée. Le Python/PyTorch ComfyUI (2.14.0+cu130) est conservé. Le runner ne monte que le sous-dossier `huggingface/hub`, jamais les fichiers de connexion HF, et partage le verrou de calcul uCASTING pour les tests de génération. Les services de reconstruction et de mise à jour restent actifs.
+
+Preuves : `evidence/optional-final-install.json`, `optional-github-qualification.json`, `optional-validation.json`, `optional-comfy-*.json`. Les téléchargements, les environnements, les jetons et les fichiers audio ne sont pas publiés.

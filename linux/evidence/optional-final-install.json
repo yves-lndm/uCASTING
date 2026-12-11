@@ -1,0 +1,17 @@
+{
+  "version": "2.9.0-linux.5",
+  "signed_github_install": true,
+  "signature_verified": true,
+  "optional_speech": true,
+  "sfx_audio": true,
+  "mcp_tools": 23,
+  "current": "releases/2.9.0-linux.5",
+  "previous": "releases/2.9.0-linux.4",
+  "comfy_plugin_matches_release": true,
+  "comfy_dependencies_changed": false,
+  "comfy_torch": "2.14.0+cu130",
+  "models_shared_without_copy": true,
+  "fish_weights_downloaded": true,
+  "fish_generation_qualified": false,
+  "archive_sha256": "c48cf88e1a60344aed012952d5c2fa0160fbb2716123595bf29af4571b1a9147"
+}
