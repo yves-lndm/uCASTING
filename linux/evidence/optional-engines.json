@@ -1,0 +1,34 @@
+{
+  "chatterbox": {
+    "casting_export": true,
+    "cuda": true,
+    "model": "ResembleAI/chatterbox",
+    "recognized_text": "Bonjour, je suis prêt pour notre nouvelle aventure.",
+    "revision": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+    "rms": 0.06573809940539518,
+    "sample_rate": 24000,
+    "seconds": 3.76,
+    "ui_generation": true
+  },
+  "omnivoice": {
+    "casting_export": true,
+    "cuda": true,
+    "model": "k2-fsa/OmniVoice",
+    "recognized_text": "Bonjour, je suis prêt pour notre nouvelle aventure.",
+    "revision": "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1",
+    "rms": 0.06981106115770892,
+    "sample_rate": 24000,
+    "seconds": 3.64,
+    "ui_generation": true
+  },
+  "sfx": {
+    "casting_export": true,
+    "channels": 2,
+    "cuda": true,
+    "model": "stabilityai/stable-audio-3-small-sfx",
+    "revision": "05ca3857881c94a2b84026b1111c537d78f5f9f0",
+    "rms": 0.06010110813223832,
+    "sample_rate": 44100,
+    "ui_generation": true
+  }
+}

@@ -105,7 +105,7 @@ class Store:
                 if c['id'] in seen: raise ValueError('Personnage en double dans cet import')
                 seen.add(c['id']); c['name']=it['name']
                 if key: c['key']=key
-                for src,dst in [('role','role'),('notes','notes'),('kind','kind'),('line_count','lineCount'),('current_voice','current'),('assigned_lines','assigned'),('fx','fx')]:
+                for src,dst in [('role','role'),('notes','notes'),('kind','kind'),('line_count','lineCount'),('current_voice','current'),('assigned_lines','assigned'),('fx','fx'),('sfx','sfx')]:
                     if src in it: c[dst]=it[src]
                 if 'lines' in it:
                     lines=it['lines']
@@ -124,8 +124,8 @@ class Store:
         with self.lock():
             projects=self.projects(); p=find(projects,project); c=find(p['characters'],character)
             if 'voiceID' in values and values['voiceID']: self.voice(values['voiceID'])
-            if any(k not in ('name','role','lines','style','voiceID','notes','delivery','emotion','fx','kind') for k in values): raise ValueError('Champ non modifiable')
-            if values.get('delivery','faithful') not in ('faithful','expressive'):raise ValueError('Mode de génération invalide')
+            if any(k not in ('name','role','lines','style','voiceID','notes','delivery','emotion','fx','kind','sfx') for k in values): raise ValueError('Champ non modifiable')
+            if values.get('delivery','faithful') not in ('faithful','expressive','chatterbox','omnivoice','fish'):raise ValueError('Mode de génération invalide')
             if 'emotion' in values:
                 from .delivery import EMOTIONS
                 if values['emotion'] not in EMOTIONS:raise ValueError('Émotion inconnue')
@@ -145,7 +145,7 @@ class Store:
         chars=[]
         for c in p['characters']:
             it=dict(id=c.get('key',c['id']),name=c['name'],role=c['role'],lines=c.get('altLines') or c['lines'])
-            for a,b in [('notes','notes'),('kind','kind'),('lineCount','line_count'),('current','current_voice'),('assigned','assigned_lines'),('fx','fx')]:
+            for a,b in [('notes','notes'),('kind','kind'),('lineCount','line_count'),('current','current_voice'),('assigned','assigned_lines'),('fx','fx'),('sfx','sfx')]:
                 if a in c: it[b]=c[a]
             if c.get('voiceID'): it['casting']=dict(voice_id=c['voiceID'],style=c.get('style',''),delivery=c.get('delivery','faithful'),emotion=c.get('emotion','neutral'))
             chars.append(it)
@@ -170,6 +170,10 @@ class Store:
                 from .effects import filter_for
                 e.update(fx=c['fx'],fx_ffmpeg=filter_for(c['fx']))
             if v['engine'].startswith('qwen3'): e['acting_model']='Qwen/Qwen3-TTS-12Hz-0.6B-Base'
+            if c.get('sfx'):e['sfx']=str((self.audio/c['sfx']).resolve())
+            if c.get('delivery') in ('chatterbox','omnivoice','fish'):
+                from .backends import MODELS,DELIVERY_MODELS
+                e['acting_model']=MODELS[DELIVERY_MODELS[c['delivery']]]['repo']
             if c.get('delivery')=='expressive':
                 from .delivery import instruction
                 e['acting_model']='openbmb/VoxCPM2';e['style']=instruction(c.get('emotion','neutral'),c.get('style',''))

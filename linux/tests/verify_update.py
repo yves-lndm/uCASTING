@@ -15,7 +15,7 @@ def run():
         tmp=Path(tmp); private=tmp/'test-private.pem'; key=tmp/'test-public.pem'; root=tmp/'installed'
         subprocess.run(['openssl','genpkey','-algorithm','ED25519','-out',str(private)],check=True,capture_output=True)
         subprocess.run(['openssl','pkey','-in',str(private),'-pubout','-out',str(key)],check=True,capture_output=True)
-        report=dict(line_library=True,transcription=True,emotion_audio=True,unit_tests=True,ui=True,design_audio=True,clone_audio=True,cuda=dict(kernel_ok=True),test_only=True)
+        report=dict(sfx_audio=True,optional_speech=True,line_library=True,transcription=True,emotion_audio=True,unit_tests=True,ui=True,design_audio=True,clone_audio=True,cuda=dict(kernel_ok=True),test_only=True)
         def bundle(version):
             archive,m=build.build(tmp/version,version); m['validation']=report
             path=archive.parent/'manifest.json'; path.write_text(json.dumps(m)); sig=path.with_suffix('.sig')

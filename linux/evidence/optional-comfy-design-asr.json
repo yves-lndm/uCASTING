@@ -1,0 +1,17 @@
+{
+  "whisper": {
+    "real_comfy_graph": true,
+    "status": "success",
+    "recognized_text": "Bonjour, je suis Lucien. Bienvenue dans ce projet de voix."
+  },
+  "Qwen VoiceDesign": {
+    "real_comfy_graph": true,
+    "status": "success",
+    "voice_design": true
+  },
+  "OmniVoice": {
+    "real_comfy_graph": true,
+    "status": "success",
+    "voice_design": true
+  }
+}

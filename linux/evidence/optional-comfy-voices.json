@@ -1,0 +1,22 @@
+{
+  "Qwen \u00b7 fid\u00e8le": {
+    "real_comfy_graph": true,
+    "status": "success",
+    "audio_files": 1
+  },
+  "VoxCPM2 \u00b7 expressif": {
+    "real_comfy_graph": true,
+    "status": "success",
+    "audio_files": 1
+  },
+  "Chatterbox V3": {
+    "real_comfy_graph": true,
+    "status": "success",
+    "audio_files": 1
+  },
+  "OmniVoice": {
+    "real_comfy_graph": true,
+    "status": "success",
+    "audio_files": 1
+  }
+}

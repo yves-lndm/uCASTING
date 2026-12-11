@@ -1,0 +1,21 @@
+{
+  "toolkit": "Qt/PySide6",
+  "mapped": true,
+  "project": true,
+  "character": true,
+  "assignment": true,
+  "export": true,
+  "reimport": true,
+  "filter": true,
+  "favorites": true,
+  "seven_pages": true,
+  "line_library": true,
+  "inbox_import": true,
+  "line_assignment": true,
+  "assigned_casting_export": true,
+  "line_csv_export": true,
+  "generation_controls_visible_at_minimum_size": true,
+  "selection_scroll_stable": true,
+  "voice_order_stable": true,
+  "character_count": 40
+}

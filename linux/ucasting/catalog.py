@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 DATA = json.loads(Path(__file__).with_name('catalog_data.json').read_text())
-LANGUAGES = {k: v for k, v in DATA['languages'].items() if k in ('fr','en','de','es','it','pt','ru','zh','ja','ko')}
+QWEN_LANGUAGES = {'fr','en','de','es','it','pt','ru','zh','ja','ko'}
+LANGUAGES = DATA['languages']
 
 def recipes():
     result = []

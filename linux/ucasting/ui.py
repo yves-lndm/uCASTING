@@ -17,6 +17,7 @@ from .catalog import LANGUAGES, sample_text
 from .core import Store,atomic_json
 from .style import STYLE
 from .delivery import EMOTIONS
+from .backends import TITLES,ADDONS,interpreter,DELIVERY_MODELS
 from .lines_ui import LinesUI
 from .project_ui import ProjectUI
 from .effects import PRESETS,render
@@ -44,7 +45,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         sidebar=QFrame();sidebar.setObjectName('Sidebar');sidebar.setFixedWidth(224);sl=QVBoxLayout(sidebar);sl.setContentsMargins(18,30,18,18);sl.setSpacing(7)
         sl.addWidget(label('VOTRE STUDIO VOCAL','Section'));sl.addSpacing(15)
         self.nav={}
-        for key,text,ico in [('projects','Projets','projects'),('casting','Casting','casting'),('library','Bibliothèque de voix','voices'),('cloned','Voix clonées','clone'),('clone','Cloner une voix','clone'),('lines','Répliques','voices'),('models','Modèles et réglages','models')]:
+        for key,text,ico in [('projects','Projets','projects'),('casting','Casting','casting'),('library','Bibliothèque de voix','voices'),('cloned','Voix clonées','clone'),('clone','Cloner une voix','clone'),('lines','Répliques','voices'),('sfx','Bruitages','voices'),('models','Modèles et réglages','models')]:
             b=button(text,lambda k=key:self.navigate(k),'nav',ico);b.setCheckable(True);sl.addWidget(b);self.nav[key]=b
         sl.addSpacing(30);sl.addWidget(label('PROJET ACTIF','Section'));self.project_combo=QComboBox();self.project_combo.setMinimumWidth(0);sl.addWidget(self.project_combo)
         self.project_combo.currentIndexChanged.connect(self.select_project)
@@ -53,14 +54,14 @@ class App(LinesUI,ProjectUI,QMainWindow):
         for code,info in LANGUAGES.items():self.lang.addItem(code.upper()+'  ·  '+info['native'],code)
         self.lang.currentIndexChanged.connect(self.refresh_voices);sl.addWidget(self.lang);sl.addStretch()
         state,st=panel('SoftCard',13,5);self.compute=label('●  Calcul disponible');self.compute.setStyleSheet('color:#74d7aa;font-size:12px;');st.addWidget(self.compute)
-        st.addWidget(label('Une génération à la fois','Small'));sl.addWidget(state);sl.addWidget(label('uCASTING  '+__version__,'Small'));bl.addWidget(sidebar)
+        st.addWidget(label('Une génération à la fois','Small'));sl.addWidget(state);sl.addWidget(label('uCASTING  '+__version__,'Small'));sidebar.setFixedWidth(216);sidebar_scroll=scroll(sidebar);sidebar_scroll.setFixedWidth(224);bl.addWidget(sidebar_scroll)
         work=QWidget();wl=QVBoxLayout(work);wl.setContentsMargins(26,25,26,12);wl.setSpacing(18);bl.addWidget(work,1)
         heading,hl=row(10);titlecol=QWidget();tl=QVBoxLayout(titlecol);tl.setContentsMargins(0,0,0,0);tl.setSpacing(5)
         self.title=label('Casting','Title');self.subtitle=label('Donnez une voix à vos personnages.','Muted');tl.addWidget(self.title);tl.addWidget(self.subtitle);hl.addWidget(titlecol,1)
         self.folder_button=button('Dossier',self.guard(self.open_folder),'ghost','folder');hl.addWidget(self.folder_button)
         self.import_button=button('Importer',self.guard(self.import_file),'ghost','import');hl.addWidget(self.import_button);self.export_button=button('Écrire casting.json',self.guard(self.export_casting),'primary','export');hl.addWidget(self.export_button);wl.addWidget(heading)
         self.stack=QStackedWidget();wl.addWidget(self.stack,1)
-        self.build_casting();self.build_projects();self.build_clone();self.build_models();self.build_lines()
+        self.build_casting();self.build_projects();self.build_clone();self.build_models();self.build_lines();self.build_sfx()
         foot,fl=row();self.status=label('Prêt. Tout reste sur cet ordinateur.','Small');fl.addWidget(self.status,1)
         self.progress=QProgressBar();self.progress.setRange(0,0);self.progress.setFixedWidth(150);self.progress.hide();fl.addWidget(self.progress);wl.addWidget(foot)
         self.timer=QTimer(self);self.timer.timeout.connect(self.poll);self.timer.start(100)
@@ -136,13 +137,17 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.profile_panel=scroll(profile);self.profile_panel.setMinimumWidth(280);self.profile_panel.setMaximumWidth(360);self.cast_layout.addWidget(self.profile_panel,3)
         self.stack.addWidget(self.cast_page)
     def delivery_controls(self,layout,style_field):
-        controls,cl=row();mode=QComboBox();mode.addItem('Fidèle · Qwen','faithful');mode.addItem('Expressif · VoxCPM2','expressive');cl.addWidget(mode,1)
+        controls,cl=row();mode=QComboBox();mode.addItem('Fidèle · Qwen','faithful');mode.addItem('Expressif · VoxCPM2','expressive')
+        for key in ('chatterbox','omnivoice','fish'):mode.addItem('Chatterbox V3' if key=='chatterbox' else TITLES[key],key)
+        mode.setMinimumWidth(0);mode.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed);cl.addWidget(mode,1)
         emotion=QComboBox()
         for key,(title,_) in EMOTIONS.items():emotion.addItem(title,key)
-        cl.addWidget(emotion,1);layout.addWidget(controls)
+        emotion.setMinimumWidth(0);emotion.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed);cl.addWidget(emotion,1);layout.addWidget(controls)
         hint=label('', 'Small',True);layout.addWidget(hint)
         def changed():
-            express=mode.currentData()=='expressive';emotion.setEnabled(express)
+            express=mode.currentData()=='expressive';emotion.setEnabled(express);style_field.setEnabled(express)
+            if mode.currentData() in ('chatterbox','omnivoice'):hint.setText('Clonage multilingue depuis la même référence ; émotion imposée indisponible pour ce moteur.');return
+            if mode.currentData()=='fish':hint.setText('Serveur Fish local requis ; poids trop volumineux pour la VRAM de Jupiter. Les balises de jeu se saisissent dans la réplique.');return
             hint.setText('Émotion appliquée à la génération. Le timbre peut varier légèrement.' if express else 'Timbre de référence, sans émotion imposée. Choisissez Expressif pour diriger le jeu.')
         mode.currentIndexChanged.connect(changed)
         style_field.textEdited.connect(lambda text:mode.setCurrentIndex(1) if text.strip() else None)
@@ -185,7 +190,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         for k,b in self.nav.items():b.setChecked(k==page)
         self.batch_button.setVisible(page=='library');self.character_panel.setVisible(page=='casting');self.detail_panel.setVisible(page=='casting');self.profile_panel.setVisible(page in ('library','cloned'))
         if page in ('casting','library','cloned'):self.stack.setCurrentWidget(self.cast_page);self.refresh_voices()
-        else:self.stack.setCurrentWidget({'projects':self.projects_page,'clone':self.clone_page,'models':self.models_page,'lines':self.lines_page}[page])
+        else:self.stack.setCurrentWidget({'projects':self.projects_page,'clone':self.clone_page,'models':self.models_page,'lines':self.lines_page,'sfx':self.sfx_page}[page])
         if page=='projects':self.refresh_project_cards()
         if page=='clone':self.refresh_clones()
         if page=='models':self.refresh_models()
@@ -195,10 +200,10 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.cast_layout.invalidate();self.cast_layout.activate();QTimer.singleShot(0,self.adapt_cards)
     def update_heading(self):
         p=self.store.project(self.project_id) if self.project_id else None
-        self.title.setText(p['name'] if self.page=='casting' and p else {'projects':'Vos projets','casting':'Votre casting','library':'Bibliothèque de voix','cloned':'Voix clonées','clone':'Cloner une voix','models':'Modèles et réglages','lines':'Répliques'}[self.page])
+        self.title.setText(p['name'] if self.page=='casting' and p else {'projects':'Vos projets','casting':'Votre casting','library':'Bibliothèque de voix','cloned':'Voix clonées','clone':'Cloner une voix','models':'Modèles et réglages','lines':'Répliques','sfx':'Bruitages'}[self.page])
         if self.page=='casting' and p:
             count=sum(bool(c.get('voiceID')) for c in p['characters']);self.subtitle.setText(f'{len(p["characters"])} personnages  ·  {count} voix attribuées  ·  '+', '.join(l.upper() for l in p['langs']))
-        else:self.subtitle.setText({'projects':'De la première réplique au casting final.','casting':'Créez un projet pour commencer à distribuer les voix.','library':'Écoutez, comparez et trouvez le bon timbre.','cloned':'Vos références vocales, prêtes à retrouver leur rôle.','clone':'Préparez une référence pour créer ou retrouver une voix.','models':'Votre atelier vocal, entièrement local.','lines':'Retrouvez, écoutez et attribuez vos répliques.'}[self.page])
+        else:self.subtitle.setText({'projects':'De la première réplique au casting final.','casting':'Créez un projet pour commencer à distribuer les voix.','library':'Écoutez, comparez et trouvez le bon timbre.','cloned':'Vos références vocales, prêtes à retrouver leur rôle.','clone':'Préparez une référence pour créer ou retrouver une voix.','models':'Votre atelier vocal, entièrement local.','lines':'Retrouvez, écoutez et attribuez vos répliques.','sfx':'Générez un son depuis sa description, en local.'}[self.page])
         self.folder_button.setVisible(self.page in ('projects','casting'));self.export_button.setVisible(self.page=='casting');self.import_button.setVisible(self.page in ('projects','casting'))
     def refresh_projects(self):
         projects=self.store.projects();self.project_combo.blockSignals(True);self.project_combo.clear()
@@ -417,10 +422,10 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.generate_audio(self.text.toPlainText(),self.delivery_mode,self.emotion,self.style)
     def generate_audio(self,text,mode,emotion,style):
         if not self.selected_voice:raise ValueError('Choisissez une voix dans la bibliothèque.')
-        key=self.selected_voice;text=text.strip();lang=self.lang.currentData();expressive=mode.currentData()=='expressive';mood=emotion.currentData();direction=style.text()
+        key=self.selected_voice;text=text.strip();lang=self.lang.currentData();backend=DELIVERY_MODELS[mode.currentData()];expressive=backend=='expressive';mood=emotion.currentData();direction=style.text()
         if not text:raise ValueError('Écrivez une réplique à générer.')
         fx=self.fx.currentData() if self.page=='casting' else None
-        self.work(lambda:render(self.store,engine.generate(self.store,key,text,lang,style=direction,expressive=expressive,emotion=mood),fx),self.ready_audio)
+        self.work(lambda:render(self.store,engine.generate(self.store,key,text,lang,style=direction,expressive=expressive,emotion=mood,backend=backend),fx),self.ready_audio)
     def play(self):
         if not self.audio:raise ValueError('Aucun audio n’a encore été généré.')
         if hasattr(self,'player') and self.player.poll() is None:self.player.terminate()
@@ -484,15 +489,31 @@ class App(LinesUI,ProjectUI,QMainWindow):
                 if actual_lang not in LANGUAGES:raise ValueError('Langue reconnue non disponible pour le clonage fidèle : '+actual_lang)
             return engine.replace_clone(self.store,replace,file,transcript,actual_lang,start,seconds) if replace else engine.import_clone(self.store,file,name,transcript,actual_lang,start,seconds)
         self.work(prepare,done,'Préparation locale de la référence et transcription si nécessaire…')
+    def build_sfx(self):
+        page=QWidget();layout=QVBoxLayout(page);layout.setContentsMargins(0,0,0,0)
+        card,cl=panel();cl.addWidget(label('STABLE AUDIO 3 SMALL SFX','Section'));cl.addWidget(label('Décrivez le son souhaité, de préférence en anglais.','Muted',True));self.sfx_prompt=QPlainTextEdit();self.sfx_prompt.setPlaceholderText('A low dragon growl echoing in a cave.');cl.addWidget(self.sfx_prompt)
+        controls,co=row();self.sfx_duration=QDoubleSpinBox();self.sfx_duration.setRange(1,120);self.sfx_duration.setValue(5);self.sfx_duration.setSuffix(' s');co.addWidget(label('Durée','Muted'));co.addWidget(self.sfx_duration);co.addStretch();cl.addWidget(controls)
+        cl.addWidget(button('Générer le bruitage',self.guard(self.generate_sfx),'primary','play'));cl.addWidget(button('Réécouter',self.guard(self.play),'ghost','play'));cl.addWidget(button('Associer au personnage actif',self.guard(self.assign_sfx),'success','check'))
+        cl.addWidget(label('Les poids sont téléchargés depuis Modèles, après activation de votre accès Hugging Face. Les bruitages restent locaux.','Small',True));layout.addWidget(card);layout.addStretch();self.sfx_page=page;self.stack.addWidget(page)
+    def generate_sfx(self):
+        prompt,duration=self.sfx_prompt.toPlainText(),self.sfx_duration.value()
+        def done(path):self.last_sfx=path;self.ready_audio(path)
+        self.work(lambda:engine.generate_sfx(self.store,prompt,duration),done,'Génération locale du bruitage…')
+    def assign_sfx(self):
+        if not self.project_id or not self.character_id:raise ValueError('Choisissez un personnage dans le casting.')
+        if not getattr(self,'last_sfx',None):raise ValueError('Générez d’abord un bruitage.')
+        self.store.edit_character(self.project_id,self.character_id,sfx=str(Path(self.last_sfx).relative_to(self.store.audio)));self.status.setText('Bruitage associé au personnage ; il sera inclus dans casting.json.')
     def manage_model(self,key,remove=False):
         if remove and QMessageBox.question(self,'Supprimer le modèle','Supprimer uniquement les poids privés de ce modèle ? Ils pourront être téléchargés à nouveau. Les voix et projets seront conservés.')!=QMessageBox.Yes:return
         def done(_):self.refresh_models();self.status.setText('Modèle retiré.' if remove else 'Modèle téléchargé et vérifié.')
         self.work(lambda:engine.remove_model(self.store,key) if remove else engine.download_model(self.store,key),done,'Suppression du modèle privé…' if remove else 'Téléchargement du modèle dans le cache privé…')
     def refresh_models(self):
         clear(self.model_cards);runtime=Path(os.environ.get('UCASTING_RUNTIME',engine.ROOT/'.runtime'))
-        for key,title,desc in [('design','Qwen3-TTS 1.7B · VoiceDesign','Crée une voix à partir de sa description. Les extraits sont ensuite réutilisés.'),('base','Qwen3-TTS 0.6B · Base','Clonage vocal et répliques avec le timbre de votre référence.'),('asr','Whisper large-v3-turbo','Transcription automatique locale, avec détection de langue.'),('expressive','VoxCPM2 · Interprétation expressive','Émotions et consignes de jeu avec votre référence vocale ; timbre susceptible de varier légèrement.')]:
+        for key,title,desc in [('design','Qwen3-TTS 1.7B · VoiceDesign','Crée une voix à partir de sa description. Les extraits sont ensuite réutilisés.'),('base','Qwen3-TTS 0.6B · Base','Clonage vocal et répliques avec le timbre de votre référence.'),('asr','Whisper large-v3-turbo','Transcription automatique locale, avec détection de langue.'),('expressive','VoxCPM2 · Interprétation expressive','Émotions et consignes de jeu avec votre référence vocale ; timbre susceptible de varier légèrement.')]+[(k,TITLES[k],{'chatterbox':'Clonage multilingue V3, environnement Python séparé.','omnivoice':'Clonage et création de voix, environnement Python séparé.','fish':'Poids partagés ; serveur SGLang-Omni requis. Ne tient pas en VRAM sur une RTX 5080 16 Go.','sfx':'Bruitages depuis une description. Accès Hugging Face soumis aux conditions du fournisseur.'}[k]) for k in TITLES]:
             model=engine.MODELS[key];state=engine.model_status(key);installed=state['installed']
-            card,layout=panel();head,hl=row();hl.addWidget(label(title,'Name'),1);hl.addWidget(badge('● Installé' if installed else 'Au premier usage','green' if installed else 'amber'));layout.addWidget(head);layout.addWidget(label(desc,'Muted',True));layout.addWidget(label(model['license']+' · '+model['repo']+f' · {state["bytes"]/1e9:.2f} Go sur disque','Small'));actions,al=row();al.addStretch();al.addWidget(button('Vérifier / télécharger',self.guard(lambda k=key:self.manage_model(k,False)),'ghost','import'));remove=button('Supprimer',self.guard(lambda k=key:self.manage_model(k,True)),'ghost','trash');remove.setEnabled(bool(state['bytes']));al.addWidget(remove);layout.addWidget(actions);self.model_cards.addWidget(card)
+            card,layout=panel();head,hl=row();hl.addWidget(label(title,'Name'),1);hl.addWidget(badge(('Poids prêts · serveur requis' if installed else 'À télécharger') if key=='fish' else ('Poids prêts · accès activé' if installed else 'Accès HF requis') if key=='sfx' else '● Installé' if installed else 'À installer','green' if installed and key not in ('fish','sfx') else 'amber'));layout.addWidget(head);layout.addWidget(label(desc,'Muted',True));
+            if key in ADDONS:layout.addWidget(label('Moteur privé prêt' if interpreter(key).is_file() else 'Moteur privé à installer','Small'))
+            layout.addWidget(label(model['license']+' · '+model['repo']+f' · {state["bytes"]/1e9:.2f} Go sur disque','Small'));actions,al=row();al.addStretch();al.addWidget(button('Installer / télécharger',self.guard(lambda k=key:self.manage_model(k,False)),'ghost','import'));remove=button('Supprimer',self.guard(lambda k=key:self.manage_model(k,True)),'ghost','trash');remove.setEnabled(bool(state['bytes']));al.addWidget(remove);layout.addWidget(actions);self.model_cards.addWidget(card)
         self.model_cards.addWidget(label('L’inférence utilise le moteur privé mCASTING. Aucun environnement Python tiers n’est modifié.','Small',True))
     def resizeEvent(self,event):
         super().resizeEvent(event)

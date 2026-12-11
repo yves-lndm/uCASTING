@@ -21,7 +21,7 @@ class LibraryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp=Path(tmp);store=Store(tmp/'data');hub=tmp/'hub';hub.mkdir();model=engine.MODELS['base'];cache=hub/('models--'+model['repo'].replace('/','--'));snapshot=cache/'snapshots'/model['revision'];snapshot.mkdir(parents=True)
             (snapshot/'first.safetensors').write_bytes(b'weights');(snapshot/'model.safetensors.index.json').write_text(json.dumps(dict(weight_map=dict(a='first.safetensors',b='missing.safetensors'))))
-            with patch('ucasting.engine.runtime_env',return_value=dict(HF_HUB_CACHE=str(hub))):
+            with patch('ucasting.engine.runtime_env',return_value=dict(HF_HUB_CACHE=str(hub),UCASTING_RUNTIME=str(tmp))):
                 self.assertFalse(engine.model_status('base')['installed']);(snapshot/'missing.safetensors').write_bytes(b'weights');self.assertTrue(engine.model_status('base')['installed'])
                 engine.remove_model(store,'base');self.assertFalse(cache.exists())
                 outside=tmp/'outside';outside.mkdir();(outside/'keep').write_bytes(b'other data');cache.symlink_to(outside,target_is_directory=True)

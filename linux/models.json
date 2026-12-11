@@ -23,5 +23,70 @@
     "repo": "openai/whisper-large-v3-turbo",
     "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
     "license": "mit"
+  },
+  "chatterbox": {
+    "repo": "ResembleAI/chatterbox",
+    "revision": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
+    "license": "mit",
+    "required_files": [
+      "t3_mtl23ls_v3.safetensors",
+      "s3gen.pt",
+      "ve.pt",
+      "grapheme_mtl_merged_expanded_v1.json",
+      "Cangjie5_TC.json"
+    ],
+    "download_patterns": [
+      "*.json",
+      "*.safetensors",
+      "s3gen.pt",
+      "ve.pt",
+      "README.md"
+    ]
+  },
+  "omnivoice": {
+    "repo": "k2-fsa/OmniVoice",
+    "revision": "3fc979d1cd72492cd679c5ac2611e0d7ac047ba1",
+    "license": "apache-2.0 code; Higgs Audio 2 Community codec",
+    "required_files": [
+      "config.json",
+      "model.safetensors",
+      "tokenizer.json",
+      "audio_tokenizer/model.safetensors"
+    ]
+  },
+  "fish": {
+    "repo": "fishaudio/drama-3",
+    "revision": "78e5ab79e49aa9a25abe8799eff2c4d73a1c3216",
+    "license": "Fish Audio Community",
+    "required_files": [
+      "config.json",
+      "model.safetensors.index.json",
+      "codec.pth",
+      "model-00001-of-00015.safetensors",
+      "model-00002-of-00015.safetensors",
+      "model-00003-of-00015.safetensors",
+      "model-00004-of-00015.safetensors",
+      "model-00005-of-00015.safetensors",
+      "model-00006-of-00015.safetensors",
+      "model-00007-of-00015.safetensors",
+      "model-00008-of-00015.safetensors",
+      "model-00009-of-00015.safetensors",
+      "model-00010-of-00015.safetensors",
+      "model-00011-of-00015.safetensors",
+      "model-00012-of-00015.safetensors",
+      "model-00013-of-00015.safetensors",
+      "model-00014-of-00015.safetensors",
+      "model-00015-of-00015.safetensors"
+    ]
+  },
+  "sfx": {
+    "repo": "stabilityai/stable-audio-3-small-sfx",
+    "revision": "05ca3857881c94a2b84026b1111c537d78f5f9f0",
+    "license": "Stability AI Community; Gemma",
+    "required_files": [
+      "model.safetensors",
+      "model_config.json",
+      "t5gemma-b-b-ul2/model.safetensors"
+    ]
   }
 }

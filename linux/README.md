@@ -2,7 +2,7 @@
 
 Co-auteur du portage Ubuntu : **ChatGPT (OpenAI) — GPT-6, via Codex**, avec Yves. Projet amont : Starbudweiser & Claude Code (Anthropic).
 
-Version locale **2.9.0-linux.4**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
+Version locale **2.9.0-linux.5**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
 
 ## Lancer sur Jupiter
 
@@ -36,7 +36,7 @@ L’onglet clonage accepte une référence locale, début/durée, langue et tran
 | VoiceDesign, génération locale et conservation du timbre par clonage Base                                                               | Testé sur la RTX 5080, PyTorch 2.10.0+cu128, capacité 12.0, vrai calcul CUDA                                                    |
 | Import, découpage et remplacement d’une référence vocale (v2.9.0), transcription automatique Whisper ou manuelle, clonage               | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement                           |
 | Dix langues de Qwen                                                                                                                     | Disponibles ; français testé, autres langues non qualifiées acoustiquement                                                      |
-| MCP stdio                                                                                                                               | 22 outils de projet/casting, transcription et base de répliques ; noms et paramètres compatibles pour cette sélection           |
+| MCP stdio                                                                                                                               | 23 outils de projet/casting, transcription et base de répliques ; noms et paramètres compatibles pour cette sélection           |
 | Base de répliques SQLite/FTS5, Inbox `mcasting-inbox/1`, recherche, attribution, suppression et JSON/CSV                                | Portés ; tests de bout en bout avec audio synthétique, sans connexion réelle à mTALKIE                                          |
 | Effets de créatures                                                                                                                     | 15 préréglages amont via leurs équivalents FFmpeg ; robot testé en audio, rendu différent des unités Apple pour certains effets |
 | Bibliothèque en lot, pause/reprise, classement des voix clonées, réglages des langues et notes                                          | Portés ; tests de logique et parcours Qt                                                                                        |
@@ -44,7 +44,7 @@ L’onglet clonage accepte une référence locale, début/durée, langue et tran
 | Import URL et écoute du découpage                                                                                                       | Portés via yt-dlp et FFmpeg ; téléchargement HTTP audio et découpage réellement testés, sites vidéo externes non qualifiés      |
 | Autres moteurs optionnels, SFX génératifs, cloud, analyse des personnages par LLM, comparaison de moteurs et quatre langues d’interface | Restent à porter/qualifier ; voir PARITY.md, interface française                                                                |
 
-Le serveur MCP se lance avec `/home/yves/.local/bin/ucasting-mcp`. Outils disponibles : `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `transcribe_audio`, `write_casting`, `set_project_languages`, `update_voice`, `list_line_sources`, `search_lines`, `get_line`, `assign_line`, `unassign_line`, `process_inbox`. `import_project` accepte `project_json` ou `path`. Il n’est pas enregistré automatiquement dans un client externe.
+Le serveur MCP se lance avec `/home/yves/.local/bin/ucasting-mcp`. Outils disponibles : `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `transcribe_audio`, `write_casting`, `set_project_languages`, `update_voice`, `list_line_sources`, `search_lines`, `get_line`, `assign_line`, `unassign_line`, `process_inbox`, `generate_sfx`. `import_project` accepte `project_json` ou `path`. Il n’est pas enregistré automatiquement dans un client externe.
 
 ## Reproduire l’installation
 
@@ -128,6 +128,10 @@ L’icône du lanceur est désormais une copie exacte de l’icône officielle M
 
 ### Installation de linux.4 sur Jupiter
 
-La release signée `linux-2.9.0-linux.4` (commit `8d2769263617c19e538b5611ef4f0127344f2670`, qualification GitHub `48695736284`) est installée depuis GitHub : Ed25519 et SHA-256 vérifiés, `current` = linux.4 et `previous` = linux.3. Les 31 tests unitaires, le parcours Qt avec 40 personnages sans saut de défilement, l’Inbox et l’export, Qwen/Whisper/VoxCPM2 sur CUDA et le rendu d’effet robot ont passé la qualification. Le parcours Qt et la liste des 22 outils MCP ont été rejoués depuis la version installée. Les services de reconstruction et de mise à jour restent actifs ; un contrôle du service de mise à jour retourne un statut de réussite. L’icône installée est identique au PNG officiel. Fermer puis rouvrir l’application pour charger les nouveaux écrans ; la fenêtre existante n’a pas été fermée automatiquement.
+La release signée `linux-2.9.0-linux.4` (commit `8d2769263617c19e538b5611ef4f0127344f2670`, qualification GitHub `48695736284`) est installée depuis GitHub : Ed25519 et SHA-256 vérifiés, `current` = linux.4 et `previous` = linux.3. Les 31 tests unitaires, le parcours Qt avec 40 personnages sans saut de défilement, l’Inbox et l’export, Qwen/Whisper/VoxCPM2 sur CUDA et le rendu d’effet robot ont passé la qualification. Le parcours Qt et la liste des 23 outils MCP ont été rejoués depuis la version installée. Les services de reconstruction et de mise à jour restent actifs ; un contrôle du service de mise à jour retourne un statut de réussite. L’icône installée est identique au PNG officiel. Fermer puis rouvrir l’application pour charger les nouveaux écrans ; la fenêtre existante n’a pas été fermée automatiquement.
 
 Preuves : `evidence/lines-final-install.json`, `lines-github-qualification.json`, `lines-installed-ui.json`, `lines-validation.json`, `lines-update.json` et captures `ucasting-lines-new.png`/`ucasting-casting-new.png`. Les poids et audios d’essai restent exclus de la publication.
+
+## Nouveaux moteurs et ComfyUI — linux.5
+
+Chatterbox V3 et OmniVoice sont disponibles comme moteurs de répliques, avec des environnements séparés, des poids épinglés et une qualification CUDA française. Leurs générations sont vérifiées par reconnaissance Whisper et export `acting_model`. Le pont ComfyUI ajoute quatre nœuds audio qui appellent ces mêmes moteurs sans installer de dépendances dans ComfyUI. Les détails, workflows, limites Fish/SFX et conditions d’accès sont dans [OPTIONAL_ENGINES.md](OPTIONAL_ENGINES.md).

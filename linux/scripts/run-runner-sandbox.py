@@ -14,8 +14,12 @@ def command(extra):
         if Path(p).exists():cmd+=['--ro-bind',p,p]
     for p in Path('/dev').glob('nvidia*'):
         if not p.is_dir():cmd+=['--dev-bind',str(p),str(p)]
+    (engine/'huggingface/hub').mkdir(parents=True,exist_ok=True)
+    (engine/'compute.lock').touch(exist_ok=True)
+    (runtime/'compute.lock').touch(exist_ok=True)
     cmd+=['--bind',str(runner),str(runner),'--bind',str(engine),str(engine),
-          '--bind',str(runtime/'huggingface'),str(engine/'huggingface'),
+          '--bind',str(runtime/'huggingface/hub'),str(engine/'huggingface/hub'),
+          '--bind',str(runtime/'compute.lock'),str(engine/'compute.lock'),
           '--ro-bind',str(sysroot),str(sysroot)]
     uv=Path(shutil.which('uv') or Path.home()/'.local/bin/uv').resolve()
     cmd+=['--dir','/ci-tools','--ro-bind',str(uv),'/ci-tools/uv']

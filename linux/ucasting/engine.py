@@ -1,4 +1,5 @@
 """Isolated PyTorch/Qwen engine. No Apple/MLX or ComfyUI dependencies."""
+import fcntl
 import hashlib
 import json
 import os
@@ -7,9 +8,10 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from .catalog import LANGUAGES, sample_text
+from .catalog import LANGUAGES, QWEN_LANGUAGES, sample_text
 from .core import Store, uid, atomic_json
 from .delivery import instruction
+from .backends import ADDONS,DELIVERY_MODELS,interpreter,require_model
 ROOT = Path(__file__).resolve().parents[2]
 MODELS = json.loads((ROOT/'linux/models.json').read_text())
 
@@ -22,20 +24,31 @@ def runtime_env():
         env.pop(key,None)
     env['HF_HOME']=str(runtime/'huggingface'); env['HF_HUB_CACHE']=str(runtime/'huggingface/hub'); env['TOKENIZERS_PARALLELISM']='false'
     env['MODELSCOPE_CACHE']=str(runtime/'modelscope');env['HF_DATASETS_CACHE']=str(runtime/'cache/datasets');env['MPLCONFIGDIR']=str(runtime/'cache/matplotlib')
+    token_file=Path.home()/'.cache/huggingface/token'
+    if not env.get('HF_TOKEN_PATH') and token_file.is_file():env['HF_TOKEN_PATH']=str(token_file)
+    env['HF_HUB_DISABLE_TELEMETRY']='1';env['GRADIO_ANALYTICS_ENABLED']='False'
+    if env.get('UCASTING_OFFLINE')=='1':env['HF_HUB_OFFLINE']='1';env['TRANSFORMERS_OFFLINE']='1'
     env['OMP_NUM_THREADS']='4'; env['UCASTING_RUNTIME']=str(runtime)
     return env
 
 def python():
     return Path(os.environ.get('UCASTING_RUNTIME',ROOT/'.runtime'))/'venv/bin/python'
 
-def generate(store, voice_id, text, lang='fr', style='', device='auto', expressive=False, emotion='neutral', seed=None):
+def generate(store, voice_id, text, lang='fr', style='', device='auto', expressive=False, emotion='neutral', seed=None, backend=None):
+    selected=backend or ('expressive' if expressive else 'base')
+    if selected not in ('base','expressive','chatterbox','omnivoice','fish'):raise ValueError('Moteur vocal inconnu')
+    if selected in ('base','expressive') and lang not in QWEN_LANGUAGES:raise ValueError('Cette langue nécessite Chatterbox ou OmniVoice. Qwen et VoxCPM2 proposent les dix langues Qwen dans cette version.')
+    expressive=selected=='expressive'
+    if selected in ADDONS:
+        require_model(selected)
+        if not interpreter(selected).is_file():raise RuntimeError('Installez le moteur '+selected+' depuis Modèles.')
     if lang not in LANGUAGES or not text.strip(): raise ValueError('Texte et langue valides requis')
     if not python().is_file(): raise RuntimeError('Installer le moteur : linux/scripts/install-engine.sh')
     if expressive and not emotion_python().is_file():raise RuntimeError('Installer le moteur expressif : linux/scripts/install-emotion.sh')
     control=instruction(emotion,style) if expressive else ''
     voice=store.voice(voice_id)
     with store.lock('compute'):
-        key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS['expressive' if expressive else 'base']['revision']],sort_keys=True).encode()).hexdigest()[:24]
+        key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS[selected]['revision']],sort_keys=True).encode()).hexdigest()[:24]
         dest=store.audio/('line-'+key+'.wav')
         if dest.exists(): return str(dest)
         sample=voice['samples'].get(lang)
@@ -50,17 +63,19 @@ def generate(store, voice_id, text, lang='fr', style='', device='auto', expressi
             request.update(kind='base',ref_audio=str(store.audio/reference),ref_text=ref_text)
         else:
             # VoiceDesign is used once per voice/language. All lines then clone the saved timbre.
-            sample=voice['id']+'-'+lang+'.wav'
+            design_lang=lang if lang in QWEN_LANGUAGES else 'fr'
+            sample=voice['id']+'-'+design_lang+'.wav'
             sample_path=store.audio/sample
-            _run(dict(kind='design',text=sample_text(voice,lang),lang=lang,device=device,
-                      recipe=voice['recipe'].replace('A French-speaking person',f'A {LANGUAGES[lang]["english"]}-speaking person'),output=str(sample_path)))
+            _run(dict(kind='design',text=sample_text(voice,design_lang),lang=design_lang,device=device,
+                      recipe=voice['recipe'].replace('A French-speaking person',f'A {LANGUAGES[design_lang]["english"]}-speaking person'),output=str(sample_path)))
             with store.lock():
-                voices=store.voices(); v=next(v for v in voices if v['id']==voice_id); v['samples'][lang]=sample; store.save('voices',voices)
-            if text==sample_text(voice,lang) and not expressive: return str(sample_path)
-            voice['samples'][lang]=sample
-            key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS['expressive' if expressive else 'base']['revision']],sort_keys=True).encode()).hexdigest()[:24]
+                voices=store.voices(); v=next(v for v in voices if v['id']==voice_id); v['samples'][design_lang]=sample; store.save('voices',voices)
+            if text==sample_text(voice,lang) and selected=='base': return str(sample_path)
+            voice['samples'][design_lang]=sample
+            key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS[selected]['revision']],sort_keys=True).encode()).hexdigest()[:24]
             dest=store.audio/('line-'+key+'.wav');request['output']=str(dest)
-            request.update(kind='base',ref_audio=str(sample_path),ref_text=sample_text(voice,lang))
+            request.update(kind='base',ref_audio=str(sample_path),ref_text=sample_text(voice,design_lang))
+        if selected in ('chatterbox','omnivoice','fish'):request.update(kind=selected,seed=seed)
         if expressive:
             request.update(kind='expressive',instruction=control,emotion=emotion,seed=seed)
         receipt=_run(request)
@@ -75,9 +90,20 @@ def _run(request):
     fd,path=tempfile.mkstemp(suffix='.json');result_path=path+'.result.json';request=dict(request,result_json=result_path)
     try:
         with os.fdopen(fd,'w') as f:json.dump(request,f)
-        expressive=request['kind']=='expressive';interpreter=emotion_python() if expressive else python()
-        worker=ROOT/('linux/ucasting/emotion_worker.py' if expressive else 'linux/ucasting/worker.py')
-        result=subprocess.run([str(interpreter),str(worker),path],env=runtime_env(),capture_output=True,text=True,timeout=1800)
+        kind=request['kind']
+        if kind=='fish':
+            from .fish import speak
+            return speak(request)
+        executable=interpreter(kind) if kind in ADDONS else emotion_python() if kind=='expressive' else python()
+        worker=ROOT/('linux/ucasting/optional_worker.py' if kind in ADDONS else 'linux/ucasting/emotion_worker.py' if kind=='expressive' else 'linux/ucasting/worker.py')
+        env=runtime_env()
+        if kind in ADDONS:
+            env['HF_HUB_OFFLINE']='1';env['TRANSFORMERS_OFFLINE']='1'
+            home=Path(env['UCASTING_RUNTIME'])/'homes'/kind;home.mkdir(parents=True,exist_ok=True);env['HOME']=str(home);env['XDG_CACHE_HOME']=str(Path(env['UCASTING_RUNTIME'])/'cache'/kind)
+        runtime=Path(env['UCASTING_RUNTIME']);runtime.mkdir(parents=True,exist_ok=True)
+        with (runtime/'compute.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            result=subprocess.run([str(executable),str(worker),path],env=env,capture_output=True,text=True,timeout=1800)
         if result.returncode:raise RuntimeError(result.stderr[-4000:] or result.stdout[-4000:])
         return json.loads(Path(result_path).read_text())
     finally:
@@ -137,6 +163,7 @@ def model_status(key):
     model=MODELS[key];cache=Path(runtime_env()['HF_HUB_CACHE'])/('models--'+model['repo'].replace('/','--'));snapshot=cache/'snapshots'/model['revision']
     weights=list(snapshot.glob('*.safetensors')) if snapshot.exists() else []
     complete=bool(weights) and all(p.is_file() for p in weights)
+    if model.get('required_files'):complete=all((snapshot/name).is_file() for name in model['required_files'])
     for index in snapshot.glob('*.safetensors.index.json'):
         complete=complete and all((snapshot/name).is_file() for name in set(json.loads(index.read_text()).get('weight_map',{}).values()))
     size=sum(p.stat().st_size for p in (cache/'blobs').glob('*') if p.is_file()) if cache.exists() else 0
@@ -145,21 +172,40 @@ def model_status(key):
 def download_model(store,key):
     model=MODELS[key]
     with store.lock('compute'):
-        subprocess.run([str(python()),'-c','from huggingface_hub import snapshot_download; import sys; snapshot_download(sys.argv[1],revision=sys.argv[2])',model['repo'],model['revision']],env=runtime_env(),check=True,capture_output=True,timeout=3600)
+        code="from huggingface_hub import snapshot_download; import sys,json; m=json.loads(sys.argv[1]); snapshot_download(m['repo'],revision=m['revision'],allow_patterns=m.get('download_patterns'),max_workers=2)"
+        result=subprocess.run([str(python()),'-c',code,json.dumps(model)],env=runtime_env(),capture_output=True,text=True,timeout=7200)
+        if result.returncode:
+            if 'GatedRepo' in result.stderr or '401' in result.stderr:raise RuntimeError('Accès Hugging Face requis pour '+model['repo']+'. Acceptez les conditions sur sa page et connectez le compte localement (hf auth login). Aucun jeton dans le projet.')
+            raise RuntimeError('Téléchargement échoué : '+model['repo'])
     if not model_status(key)['installed']:raise ValueError('Téléchargement incomplet : '+model['repo'])
+    if key=='chatterbox':subprocess.run([str(python()),str(ROOT/'linux/scripts/prepare-addon-assets.py')],env=runtime_env(),check=True,capture_output=True,timeout=300)
+    if key in ADDONS:
+        subprocess.run(['/bin/bash',str(ROOT/'linux/scripts/install-addon.sh'),key],env=runtime_env(),check=True,capture_output=True,timeout=3600)
     return key
+
+def generate_sfx(store,prompt,duration=5,seed=0,device='auto'):
+    if not prompt.strip():raise ValueError('Décrivez le bruitage à générer.')
+    require_model('sfx')
+    if not interpreter('sfx').is_file():raise RuntimeError('Installer le moteur SFX depuis Modèles.')
+    key=hashlib.sha256(json.dumps([prompt,duration,seed,MODELS['sfx']['revision']]).encode()).hexdigest()[:24];dest=store.audio/('sfx-'+key+'.wav')
+    with store.lock('compute'):
+        if not dest.exists():
+            receipt=_run(dict(kind='sfx',text=prompt,duration=duration,seed=seed,device=device,output=str(dest)));atomic_json(dest.with_suffix('.wav.json'),receipt)
+    return str(dest)
 
 def remove_model(store,key):
     import shutil
     status=model_status(key);cache=Path(status['cache']);root=Path(runtime_env()['HF_HUB_CACHE']).resolve()
     if cache.is_symlink() or cache.resolve().parent!=root:raise ValueError('Cache de modèle non privé ; suppression refusée')
-    with store.lock('compute'):
+    runtime=Path(runtime_env()['UCASTING_RUNTIME']);runtime.mkdir(parents=True,exist_ok=True)
+    with store.lock('compute'),(runtime/'compute.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
         if cache.exists():shutil.rmtree(cache)
     return key
 
 def generate_catalog(store,languages,stop=None,progress=None,voice_ids=None):
     """Resume missing catalogue samples; pause only between complete generations."""
-    if any(lang not in LANGUAGES for lang in languages):raise ValueError('Langue de bibliothèque inconnue')
+    if any(lang not in QWEN_LANGUAGES for lang in languages):raise ValueError('La bibliothèque Qwen se génère dans ses dix langues ; utilisez Chatterbox ou OmniVoice pour les autres répliques.')
     voices=[v for v in store.voices() if not v.get('custom') and (voice_ids is None or v['id'] in voice_ids)]
     tasks=[(v['id'],lang) for v in voices for lang in languages if not (v['samples'].get(lang) and (store.audio/v['samples'][lang]).is_file())];completed=0
     for key,lang in tasks:

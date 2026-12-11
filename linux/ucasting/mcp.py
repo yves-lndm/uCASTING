@@ -26,9 +26,10 @@ SPECS={
  'add_characters':({'project':'Name or id','characters_json':'Array of {name,role,lines}'},['project','characters_json']),
  'list_characters':({'project':'Name or id'},['project']),
  'search_voices':({'text':'Free text','gender':'man|woman|child|animal|creature','age':'Age','pitch':'Pitch','tone':'Tone','species':'Species','lang':'Ready sample language','cloned':'true|false','source':'Source title','source_kind':'game|film|series|other','character':'Original character','tags':'Comma-separated','limit':'Default 20'},[]),
- 'set_casting':({'project':'Name or id','character':'Name or id','voice_id':'Voice id','style':'Delivery instruction','delivery':'faithful|expressive','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['project','character','voice_id']),
+ 'set_casting':({'project':'Name or id','character':'Name or id','voice_id':'Voice id','style':'Delivery instruction','delivery':'faithful|expressive|chatterbox|omnivoice|fish','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['project','character','voice_id']),
  'unset_casting':({'project':'Name or id','character':'Name or id'},['project','character']),
- 'preview_voice':({'voice_id':'Voice id','text':'Text','lang':'Language code','style':'Additional delivery instruction','expressive':'true applies emotion with VoxCPM2; false uses Qwen reference timbre','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['voice_id','text']),
+ 'preview_voice':({'voice_id':'Voice id','text':'Text','lang':'Language code','style':'Additional delivery instruction','backend':'base|expressive|chatterbox|omnivoice|fish','expressive':'true applies emotion with VoxCPM2; false uses Qwen reference timbre','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['voice_id','text']),
+ 'generate_sfx':({'prompt':'Sound description','seconds':'Duration, default 5','seed':'Seed, default 0'},['prompt']),
  'transcribe_audio':({'path':'Absolute audio file','lang':'Optional language code; omit for auto detection','start':'Start in seconds, default 0','seconds':'Clip length from 1 to 30, default 20'},['path']),
  'write_casting':({'project':'Name or id'},['project']),
 }
@@ -77,7 +78,10 @@ def call(store,name,a):
             if a.get('cloned')=='true' and not v.get('refAudio'):continue
             result.append(v)
         return result[:max(1,min(200,int(a.get('limit',20))))]
-    if name=='preview_voice':return {'audio':generate(store,a['voice_id'],a['text'],a.get('lang','fr'),style=a.get('style',''),expressive=str(a.get('expressive','false')).lower()=='true',emotion=a.get('emotion','neutral'))}
+    if name=='preview_voice':return {'audio':generate(store,a['voice_id'],a['text'],a.get('lang','fr'),style=a.get('style',''),expressive=str(a.get('expressive','false')).lower()=='true',emotion=a.get('emotion','neutral'),backend=a.get('backend'))}
+    if name=='generate_sfx':
+        from .engine import generate_sfx
+        return {'audio':generate_sfx(store,a['prompt'],float(a.get('seconds',5)),int(a.get('seed',0)))}
     if name=='transcribe_audio':return transcribe(store,a['path'],a.get('lang') or None,float(a.get('start',0)),float(a.get('seconds',20)))
     if name=='write_casting':return {'path':store.write_casting(a['project'])}
 

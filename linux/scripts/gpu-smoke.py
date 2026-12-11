@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'linux'))
-from ucasting.engine import python, runtime_env
+from ucasting.engine import python, runtime_env, _run
 
 def run(output):
     output=Path(output); output.mkdir(parents=True,exist_ok=True)
@@ -24,7 +24,7 @@ def run(output):
         if kind=='design':r['recipe']='A French-speaking person, around 35 years old, medium-pitched male voice, warm and friendly delivery, natural conversational pace, clear diction.'
         else:r.update(ref_audio=str(output/'design.wav'),ref_text=text)
         request=output/(kind+'-request.json'); request.write_text(json.dumps(r))
-        subprocess.run([str(python()),str(ROOT/'linux/ucasting/worker.py'),str(request)],env=env,check=True,timeout=1800)
+        _run(r)
         # Inspect actual output with the private audio library (including a nonzero waveform).
         subprocess.run([str(python()),'-c','import soundfile as s,numpy as n,sys; a,r=s.read(sys.argv[1]); assert r==24000 and len(a)>r and n.isfinite(a).all() and n.sqrt(n.mean(a*a))>0.001',r['output']],check=True,env=env)
     sys.path.insert(0,str(ROOT/'linux/scripts'))
@@ -34,6 +34,8 @@ def run(output):
     spec=importlib.util.spec_from_file_location('line_features',ROOT/'linux/scripts/lines-smoke.py');line_features=importlib.util.module_from_spec(spec);spec.loader.exec_module(line_features)
     lines=line_features.run(output/'design.wav',output/'lines')
     assert ui.get('line_library') and ui.get('assigned_casting_export')
-    report=dict(line_library=lines['line_library'],lines=lines,cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True,transcription=speech['transcription'],emotion_audio=speech['emotion_audio'],speech=speech)
+    optional=json.loads(subprocess.check_output([str(ui_python),str(ROOT/'linux/tests/optional_ui.py'),str(output/'design.wav'),str(output/'optional')],env=env,text=True))
+    assert all(optional[k]['cuda'] and optional[k]['casting_export'] for k in ('chatterbox','omnivoice','sfx'))
+    report=dict(sfx_audio=True,optional_speech=True,optional=optional,line_library=lines['line_library'],lines=lines,cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True,transcription=speech['transcription'],emotion_audio=speech['emotion_audio'],speech=speech)
     (output/'validation.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':run(sys.argv[1])
