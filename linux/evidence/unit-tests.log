@@ -1,5 +1,5 @@
-test_reference_replacement_preserves_identity_details_casting (test_clone_replace.ReplaceReference.test_reference_replacement_preserves_identity_details_casting) ... [in#0 @ 0x557b24f6cd80] Error opening input: No such file or directory
-Error opening input file /tmp/tmpbt5b2mit/missing.wav.
+test_reference_replacement_preserves_identity_details_casting (test_clone_replace.ReplaceReference.test_reference_replacement_preserves_identity_details_casting) ... [in#0 @ 0x5b8c85950d80] Error opening input: No such file or directory
+Error opening input file /tmp/tmp07q0y1po/missing.wav.
 Error opening input files: No such file or directory
 ok
 test_casting_reimport_and_export (test_core.CastingTests.test_casting_reimport_and_export) ... ok
@@ -10,9 +10,13 @@ test_dry_run_and_invalid_input_do_not_write (test_core.CastingTests.test_dry_run
 test_mcp (test_core.CastingTests.test_mcp) ... ok
 test_roundtrip_and_remove (test_core.CastingTests.test_roundtrip_and_remove) ... ok
 test_unknown_voice_rejected (test_core.CastingTests.test_unknown_voice_rejected) ... ok
+test_casting_roundtrip_preserves_delivery_and_emotion (test_delivery.DeliveryTests.test_casting_roundtrip_preserves_delivery_and_emotion) ... ok
+test_expression_routes_real_reference_and_separates_cache (test_delivery.DeliveryTests.test_expression_routes_real_reference_and_separates_cache) ... ok
+test_faithful_mode_does_not_inject_emotion_into_text (test_delivery.DeliveryTests.test_faithful_mode_does_not_inject_emotion_into_text) ... ok
+test_invalid_emotion_and_empty_audio_are_rejected (test_delivery.DeliveryTests.test_invalid_emotion_and_empty_audio_are_rejected) ... ok
 test_upstream_behavior_reviewed (test_upstream_contract.UpstreamContract.test_upstream_behavior_reviewed) ... ok
 
 ----------------------------------------------------------------------
-Ran 10 tests in 0.095s
+Ran 14 tests in 0.085s
 
 OK

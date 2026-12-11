@@ -13,5 +13,15 @@
     "repo": "Qwen/Qwen3-TTS-Tokenizer-12Hz",
     "revision": "7dd38ad4e9bad454aae9cd937d0cd577604fe229",
     "license": "apache-2.0"
+  },
+  "expressive": {
+    "repo": "openbmb/VoxCPM2",
+    "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+    "license": "apache-2.0"
+  },
+  "asr": {
+    "repo": "openai/whisper-large-v3-turbo",
+    "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+    "license": "mit"
   }
 }

@@ -5,7 +5,7 @@ from pathlib import Path
 from .core import Store
 from . import __version__
 from .catalog import LANGUAGES
-from .engine import generate
+from .engine import generate,transcribe
 
 SPECS={
  'list_projects':({},[]),
@@ -17,9 +17,10 @@ SPECS={
  'add_characters':({'project':'Name or id','characters_json':'Array of {name,role,lines}'},['project','characters_json']),
  'list_characters':({'project':'Name or id'},['project']),
  'search_voices':({'text':'Free text','gender':'man|woman|child|animal|creature','age':'Age','pitch':'Pitch','tone':'Tone','species':'Species','lang':'Ready sample language','cloned':'true|false','limit':'Default 20'},[]),
- 'set_casting':({'project':'Name or id','character':'Name or id','voice_id':'Voice id','style':'Exported delivery instruction'},['project','character','voice_id']),
+ 'set_casting':({'project':'Name or id','character':'Name or id','voice_id':'Voice id','style':'Delivery instruction','delivery':'faithful|expressive','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['project','character','voice_id']),
  'unset_casting':({'project':'Name or id','character':'Name or id'},['project','character']),
- 'preview_voice':({'voice_id':'Voice id','text':'Text','lang':'Language code'},['voice_id','text']),
+ 'preview_voice':({'voice_id':'Voice id','text':'Text','lang':'Language code','style':'Additional delivery instruction','expressive':'true applies emotion with VoxCPM2; false uses Qwen reference timbre','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['voice_id','text']),
+ 'transcribe_audio':({'path':'Absolute audio file','lang':'Optional language code; omit for auto detection','start':'Start in seconds, default 0','seconds':'Clip length from 1 to 30, default 20'},['path']),
  'write_casting':({'project':'Name or id'},['project']),
 }
 GUIDE='''Format mcasting-project/1: {"format":"mcasting-project/1","name":"My project","languages":["fr","en"],"folder":"/absolute/path","characters":[{"id":"hero","name":"Hero","role":"Narrator","lines":{"fr":["Bonjour"],"en":["Hello"]}}]}. Reimports match stable id/key then name, preserving existing casting. import_project accepts project_json or path and dry_run="true". Then search_voices, set_casting, preview_voice, write_casting. Only use reference voices you have rights to use.'''
@@ -42,7 +43,7 @@ def call(store,name,a):
     if name=='add_characters':
         p=store.project(a['project']);return store.import_project(dict(name=p['name'],languages=p['langs'],characters=json.loads(a['characters_json'])))
     if name in ('set_casting','unset_casting'):
-        return store.edit_character(a['project'],a['character'],voiceID=a.get('voice_id') if name=='set_casting' else None,style=a.get('style',''))
+        return store.edit_character(a['project'],a['character'],voiceID=a.get('voice_id') if name=='set_casting' else None,style=a.get('style',''),delivery=a.get('delivery','faithful'),emotion=a.get('emotion','neutral'))
     if name=='search_voices':
         result=[]
         for v in store.voices():
@@ -52,7 +53,8 @@ def call(store,name,a):
             if a.get('cloned')=='true' and not v.get('refAudio'):continue
             result.append(v)
         return result[:max(1,min(200,int(a.get('limit',20))))]
-    if name=='preview_voice':return {'audio':generate(store,a['voice_id'],a['text'],a.get('lang','fr'))}
+    if name=='preview_voice':return {'audio':generate(store,a['voice_id'],a['text'],a.get('lang','fr'),style=a.get('style',''),expressive=str(a.get('expressive','false')).lower()=='true',emotion=a.get('emotion','neutral'))}
+    if name=='transcribe_audio':return transcribe(store,a['path'],a.get('lang') or None,float(a.get('start',0)),float(a.get('seconds',20)))
     if name=='write_casting':return {'path':store.write_casting(a['project'])}
 
 def handle(store,msg):

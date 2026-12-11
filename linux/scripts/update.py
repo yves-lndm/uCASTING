@@ -30,6 +30,7 @@ def install(root,manifest_path,signature,archive,key):
         if m.get('schema')!='ucasting-linux-update/1' or m.get('platform')!='linux-x86_64':raise ValueError('Wrong manifest format/platform')
         report=m.get('validation',{})
         if not all(report.get(k) for k in ('unit_tests','ui','design_audio','clone_audio')) or not report.get('cuda',{}).get('kernel_ok'):raise ValueError('Unvalidated release')
+        if any(not report.get(feature) for feature in m.get('features',[])):raise ValueError('Missing feature qualification')
         current=root/'current'; releases=root/'releases'; releases.mkdir(exist_ok=True)
         if current.exists():
             old=json.loads((current/'installed.json').read_text())
@@ -58,6 +59,14 @@ def install(root,manifest_path,signature,archive,key):
                     ui_python=Path(runtime)/'ui-venv/bin/python'
                     env['QT_QPA_PLATFORM']='offscreen';env['UCASTING_TEST']='1';env['UCASTING_RUNTIME']=runtime
                     subprocess.run([str(ui_python),str(stage/'linux/tests/ui_smoke.py')],env=env,check=True,capture_output=True,timeout=120)
+            if (stage/'linux/emotion-requirements.lock').exists() and os.environ.get('UCASTING_RUNTIME'):
+                runtime=Path(os.environ['UCASTING_RUNTIME']);digest=hashlib.sha256((stage/'linux/emotion-requirements.lock').read_bytes()).hexdigest()
+                interpreter=runtime/'emotion-envs'/digest/'bin/python'
+                if not interpreter.is_file():
+                    # Versioned add-on: provision privately, without replacing the active/base environment.
+                    addon_env=os.environ.copy();addon_env['UCASTING_RUNTIME']=str(runtime)
+                    subprocess.run(['/bin/bash',str(stage/'linux/scripts/install-emotion.sh')],env=addon_env,check=True,capture_output=True,timeout=1800)
+                subprocess.run([str(interpreter),'-c','import torch,voxcpm; assert torch.__version__.startswith("2.10.")'],check=True,capture_output=True,timeout=120)
             (stage/'installed.json').write_text(json.dumps(m,indent=2)+'\n')
             shutil.move(stage,final)
         if current.exists():pointer(root,'previous',os.readlink(current))

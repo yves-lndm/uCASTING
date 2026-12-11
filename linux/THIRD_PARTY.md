@@ -22,3 +22,7 @@ Avant toute future redistribution de poids, de voix ou de ressources supplément
 - Interface native Qt/PySide6 6.12.1 : distributions Qt for Python sous LGPLv3/GPLv3 ou licence commerciale selon les composants. Les widgets utilisés sont chargés dynamiquement depuis le venv privé ; les roues et les bibliothèques Qt ne sont pas redistribuées dans l’archive applicative. Leurs fichiers de licence sont conservés dans le venv. Versions verrouillées dans ui-requirements.lock. Source : https://doc.qt.io/qtforpython-6/licenses.html
 
 - Icône `assets/ucasting.svg` et son rendu PNG : création vectorielle propre au portage uCASTING, sous la même licence MIT que le portage. L’icône amont reste dans les sources historiques.
+
+- Transcription : `openai/whisper-large-v3-turbo`, licence MIT, révision épinglée dans models.json. API Transformers déjà installée dans le moteur privé ; aucun service distant de transcription.
+- Clonage expressif : VoxCPM 2.0.3 et modèle `openbmb/VoxCPM2`, licence Apache-2.0, révision épinglée. Dépendances dans emotion-requirements.lock, venv distinct et versionné. Normalisation externe et débruitage désactivés pour éviter tout modèle auxiliaire non audité. Les poids ne sont pas inclus dans les archives.
+Sources : https://huggingface.co/openai/whisper-large-v3-turbo ; https://huggingface.co/openbmb/VoxCPM2 ; https://github.com/OpenBMB/VoxCPM/blob/main/LICENSE

@@ -8,7 +8,8 @@ import tempfile
 import time
 from pathlib import Path
 from .catalog import LANGUAGES, sample_text
-from .core import Store, uid
+from .core import Store, uid, atomic_json
+from .delivery import instruction
 ROOT = Path(__file__).resolve().parents[2]
 MODELS = json.loads((ROOT/'linux/models.json').read_text())
 
@@ -20,18 +21,21 @@ def runtime_env():
     for key in ('VIRTUAL_ENV','CONDA_PREFIX','TRANSFORMERS_CACHE','HUGGINGFACE_HUB_CACHE'):
         env.pop(key,None)
     env['HF_HOME']=str(runtime/'huggingface'); env['HF_HUB_CACHE']=str(runtime/'huggingface/hub'); env['TOKENIZERS_PARALLELISM']='false'
+    env['MODELSCOPE_CACHE']=str(runtime/'modelscope');env['HF_DATASETS_CACHE']=str(runtime/'cache/datasets');env['MPLCONFIGDIR']=str(runtime/'cache/matplotlib')
     env['OMP_NUM_THREADS']='4'; env['UCASTING_RUNTIME']=str(runtime)
     return env
 
 def python():
     return Path(os.environ.get('UCASTING_RUNTIME',ROOT/'.runtime'))/'venv/bin/python'
 
-def generate(store, voice_id, text, lang='fr', style='', device='auto'):
+def generate(store, voice_id, text, lang='fr', style='', device='auto', expressive=False, emotion='neutral', seed=None):
     if lang not in LANGUAGES or not text.strip(): raise ValueError('Texte et langue valides requis')
     if not python().is_file(): raise RuntimeError('Installer le moteur : linux/scripts/install-engine.sh')
+    if expressive and not emotion_python().is_file():raise RuntimeError('Installer le moteur expressif : linux/scripts/install-emotion.sh')
+    control=instruction(emotion,style) if expressive else ''
     voice=store.voice(voice_id)
     with store.lock('compute'):
-        key=hashlib.sha256(json.dumps([voice, text,lang,style,device],sort_keys=True).encode()).hexdigest()[:24]
+        key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS['expressive' if expressive else 'base']['revision']],sort_keys=True).encode()).hexdigest()[:24]
         dest=store.audio/('line-'+key+'.wav')
         if dest.exists(): return str(dest)
         sample=voice['samples'].get(lang)
@@ -41,7 +45,7 @@ def generate(store, voice_id, text, lang='fr', style='', device='auto'):
             reference=voice['samples'][ref_lang]
             ref_text=sample_text(voice,ref_lang)
         else: ref_text=voice.get('refText') or sample_text(voice,lang)
-        request=dict(text=text,lang=lang,style=style,device=device,output=str(dest))
+        request=dict(text=text,lang=lang,style='',device=device,output=str(dest))
         if reference:
             request.update(kind='base',ref_audio=str(store.audio/reference),ref_text=ref_text)
         else:
@@ -52,20 +56,42 @@ def generate(store, voice_id, text, lang='fr', style='', device='auto'):
                       recipe=voice['recipe'].replace('A French-speaking person',f'A {LANGUAGES[lang]["english"]}-speaking person'),output=str(sample_path)))
             with store.lock():
                 voices=store.voices(); v=next(v for v in voices if v['id']==voice_id); v['samples'][lang]=sample; store.save('voices',voices)
-            if text==sample_text(voice,lang) and not style: return str(sample_path)
+            if text==sample_text(voice,lang) and not expressive: return str(sample_path)
+            voice['samples'][lang]=sample
+            key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS['expressive' if expressive else 'base']['revision']],sort_keys=True).encode()).hexdigest()[:24]
+            dest=store.audio/('line-'+key+'.wav');request['output']=str(dest)
             request.update(kind='base',ref_audio=str(sample_path),ref_text=sample_text(voice,lang))
-        _run(request)
-        from .core import atomic_json
-        atomic_json(dest.with_suffix('.wav.json'),{'voice_id':voice_id})
+        if expressive:
+            request.update(kind='expressive',instruction=control,emotion=emotion,seed=seed)
+        receipt=_run(request)
+        atomic_json(dest.with_suffix('.wav.json'),dict(receipt,voice_id=voice_id))
         return str(dest)
 
+def emotion_python():
+    fingerprint=hashlib.sha256((ROOT/'linux/emotion-requirements.lock').read_bytes()).hexdigest()
+    return Path(os.environ.get('UCASTING_RUNTIME',ROOT/'.runtime'))/'emotion-envs'/fingerprint/'bin/python'
+
 def _run(request):
-    fd,path=tempfile.mkstemp(suffix='.json')
+    fd,path=tempfile.mkstemp(suffix='.json');result_path=path+'.result.json';request=dict(request,result_json=result_path)
     try:
-        with os.fdopen(fd,'w') as f: json.dump(request,f)
-        result=subprocess.run([str(python()),str(ROOT/'linux/ucasting/worker.py'),path],env=runtime_env(),capture_output=True,text=True,timeout=1800)
-        if result.returncode: raise RuntimeError(result.stderr[-4000:] or result.stdout[-4000:])
-    finally: os.unlink(path)
+        with os.fdopen(fd,'w') as f:json.dump(request,f)
+        expressive=request['kind']=='expressive';interpreter=emotion_python() if expressive else python()
+        worker=ROOT/('linux/ucasting/emotion_worker.py' if expressive else 'linux/ucasting/worker.py')
+        result=subprocess.run([str(interpreter),str(worker),path],env=runtime_env(),capture_output=True,text=True,timeout=1800)
+        if result.returncode:raise RuntimeError(result.stderr[-4000:] or result.stdout[-4000:])
+        return json.loads(Path(result_path).read_text())
+    finally:
+        Path(path).unlink(missing_ok=True);Path(result_path).unlink(missing_ok=True)
+
+def transcribe(store,file,lang=None,start=0,seconds=20,device='auto'):
+    if lang is not None and lang not in LANGUAGES:raise ValueError('Langue de transcription invalide')
+    if start<0 or not 1<=seconds<=30:raise ValueError('Choisir un extrait de 1 à 30 secondes')
+    source=Path(file).expanduser().resolve()
+    if not source.is_file():raise ValueError('Choisissez un fichier audio existant')
+    with store.lock('compute'),tempfile.TemporaryDirectory(prefix='ucasting-asr-') as tmp:
+        wav=Path(tmp)/'reference.wav'
+        subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-i',str(source),'-t',str(seconds),'-ac','1','-ar','16000',str(wav)],check=True)
+        return _run(dict(kind='transcribe',audio=str(wav),lang=lang,device=device))
 
 def import_clone(store, file, name, transcript, lang='fr', start=0, seconds=20):
     if not name.strip() or not transcript.strip(): raise ValueError('Nom et transcription exacte requis')

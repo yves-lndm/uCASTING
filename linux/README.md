@@ -2,7 +2,7 @@
 
 Co-auteur du portage Ubuntu : **ChatGPT (OpenAI) — GPT-6, via Codex**, avec Yves. Projet amont : Starbudweiser & Claude Code (Anthropic).
 
-Version locale **2.9.0-linux.1**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
+Version locale **2.9.0-linux.2**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
 
 ## Lancer sur Jupiter
 
@@ -23,7 +23,7 @@ Aucun service HTTP n’est ouvert. Interface native Qt/PySide6 dans un environne
 
 Parcours : Nouveau projet → choisir un dossier cible → Ajouter un personnage → enregistrer nom, rôle et répliques → sélectionner une voix → Écouter/créer extrait → Attribuer → Exporter casting.json. Les extraits sont créés à la demande ; les 600 recettes ne sont pas prétéléchargées. Le premier calcul d’une recette crée un timbre ; les générations suivantes clonent cet extrait pour le conserver. L’export comporte des chemins absolus ; copier les audios et adapter les chemins si le casting est transféré à une autre machine.
 
-L’onglet clonage accepte une référence locale, début/durée, langue et transcription exacte. Une confirmation des droits est requise. L’écoute utilise ffplay. Le champ consigne de jeu est conservé dans le casting ; Qwen Base ne l’applique pas à la génération actuelle.
+L’onglet clonage accepte une référence locale, début/durée, langue et transcription exacte. Une confirmation des droits est requise. L’écoute utilise ffplay. Le mode **Fidèle · Qwen** conserve le timbre de référence sans imposer d’émotion. Le mode **Expressif · VoxCPM2** applique le choix Joyeux, Triste, En colère, Fatigué, Murmuré ou Enthousiaste, ainsi que la consigne complémentaire. Il conditionne la génération sur votre extrait ; le timbre, l’accent et l’intensité du jeu peuvent varier légèrement. La consigne et le moteur de jeu sont conservés dans le casting.
 
 ## Fonctionnalités
 
@@ -34,14 +34,14 @@ L’onglet clonage accepte une référence locale, début/durée, langue et tran
 | Répliques multilingues, export du projet et `mcasting/1` | Porté ; structure comparée au code amont, pas de test dans une application macOS |
 | 600 recettes amont, filtres, favoris, extraits et écoute | Porté ; cartes et formes d’onde réelles, générations à la demande |
 | VoiceDesign, génération locale et conservation du timbre par clonage Base | Testé sur la RTX 5080, PyTorch 2.10.0+cu128, capacité 12.0, vrai calcul CUDA |
-| Import, découpage et remplacement d’une référence vocale (v2.9.0), transcription manuelle, clonage | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement |
+| Import, découpage et remplacement d’une référence vocale (v2.9.0), transcription automatique Whisper ou manuelle, clonage | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement |
 | Dix langues de Qwen | Disponibles ; français testé, autres langues non qualifiées acoustiquement |
-| MCP stdio | 13 outils de projet/casting ; noms et paramètres compatibles pour cette sélection |
+| MCP stdio | 14 outils de projet/casting et transcription ; noms et paramètres compatibles pour cette sélection |
 | Base de répliques/Inbox/mTALKIE, effets de créatures et SFX | Non portés |
-| Transcription automatique, import depuis URL, modèles optionnels, cloud/Keychain | Non portés |
-| Comparaison A/B simultanée, émotions appliquées à l’audio, quatre langues d’interface | Non portés ; interface française |
+| Transcription automatique Whisper et émotions VoxCPM2 | Portés et testés sur CUDA ; référence synthétique française |
+| Import depuis URL, autres moteurs optionnels, base de répliques, cloud, comparaison A/B simultanée et quatre langues d’interface | Non portés ; interface française |
 
-Le serveur MCP se lance avec `/home/yves/.local/bin/ucasting-mcp`. Outils disponibles : `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `write_casting`. `import_project` accepte `project_json` ou `path`. Il n’est pas enregistré automatiquement dans un client externe.
+Le serveur MCP se lance avec `/home/yves/.local/bin/ucasting-mcp`. Outils disponibles : `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `transcribe_audio`, `write_casting`. `import_project` accepte `project_json` ou `path`. Il n’est pas enregistré automatiquement dans un client externe.
 
 ## Reproduire l’installation
 
@@ -50,6 +50,7 @@ Prérequis Ubuntu : Python 3, FFmpeg/ffplay, OpenSSL, Git, uv ; pilote NVIDIA fo
 ```bash
 ./linux/scripts/install-engine.sh
 ./linux/scripts/install-ui.sh
+./linux/scripts/install-emotion.sh
 PYTHONPATH=linux python3 -m unittest discover -s linux/tests -v
 PYTHONPATH=linux .runtime/ui-venv/bin/python linux/tests/ui_smoke.py
 python3 linux/scripts/gpu-smoke.py /tmp/mcasting-qualification
@@ -94,8 +95,18 @@ Audit v2.9.0 : l’ajout amont concerne la suppression, après confirmation et s
 
 ## Installation validée sur Jupiter
 
-La release réelle `linux-2.9.0-linux.1` a passé la qualification GitHub, a été signée et a été installée depuis les assets publics après vérification Ed25519 et SHA-256. `current` pointe vers `2.9.0-linux.1` et `previous` vers `2.8.0-linux.4`. Le menu affiche **uCASTING** ; les lanceurs sont `~/.local/bin/ucasting` et `~/.local/bin/ucasting-mcp`. Les anciens noms de commandes restent des alias de compatibilité.
+La release initiale `linux-2.9.0-linux.1` a passé la qualification GitHub, a été signée et a été installée depuis les assets publics après vérification Ed25519 et SHA-256. Lors de cette première installation, `current` pointait vers `2.9.0-linux.1` et `previous` vers `2.8.0-linux.4`. Le menu affiche **uCASTING** ; les lanceurs sont `~/.local/bin/ucasting` et `~/.local/bin/ucasting-mcp`. Les anciens noms de commandes restent des alias de compatibilité.
 
 Les services utilisateur `ucasting-runner.service` et `ucasting-update.timer` sont actifs. La reconstruction est planifiée chaque jour à 06:21 UTC ; le contrôle des mises à jour de Jupiter est quotidien, avec un décalage aléatoire. Le contrôle manuel du service a retourné `Already current` et un statut de réussite. Les changements de contrats métier ou de dépendances non qualifiés bloquent la publication ou l’installation.
 
 Preuves : `evidence/github-qualification.json`, `evidence/final-install.json`, `evidence/validation.json` et captures `evidence/ucasting-*.png`.
+
+## Transcription automatique et émotions
+
+Dans **Cloner une voix**, choisir le fichier et l’intervalle puis **Transcrire l’extrait**. Whisper large-v3-turbo détecte la langue et remplit le texte, qui reste modifiable. L’option **Transcrire automatiquement si le texte est vide** permet aussi l’ajout direct d’une voix sans saisie manuelle. Relire les mots reconnus avant un usage final.
+
+Dans le casting ou la fiche de voix, sélectionner **Expressif · VoxCPM2**, choisir une émotion et lancer la génération. Une consigne libre peut compléter le préréglage. Le mode Fidèle reste disponible pour privilégier la stabilité du timbre. L’export `mcasting/1` garde ses clés usuelles ; `acting_model` vaut `openbmb/VoxCPM2` quand le personnage est configuré en Expressif. Un consommateur externe doit disposer de ce moteur pour rejouer l’interprétation.
+
+Whisper utilise le moteur PyTorch déjà privé. VoxCPM2 dispose d’un venv séparé et versionné dans `.runtime/emotion-envs/<empreinte-du-verrou>` ; les anciens environnements sont conservés pour permettre un retour arrière. Les poids Whisper (MIT) et VoxCPM2 (Apache-2.0) sont épinglés dans models.json et ne sont pas redistribués.
+
+La qualification inclut la transcription française, deux rendus Joyeux/Triste d’une même phrase et d’une même référence avec la même graine, puis la reconnaissance du texte des deux rendus. Cela vérifie le routage des émotions, la production audio, la conservation du texte et la variation du rendu ; cela ne constitue pas une garantie subjective d’identité vocale ou d’interprétation pour chaque voix.

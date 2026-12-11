@@ -83,7 +83,7 @@ class Store:
                     c['lines']=lines
                 # Round-trip exports may supply casting; existing assignments always win.
                 if not c.get('voiceID') and it.get('casting'):
-                    casting=it['casting']; self.voice(casting['voice_id']); c['voiceID']=casting['voice_id']; c['style']=casting.get('style','')
+                    casting=it['casting']; self.voice(casting['voice_id']); c['voiceID']=casting['voice_id']; c['style']=casting.get('style','');c['delivery']=casting.get('delivery','faithful');c['emotion']=casting.get('emotion','neutral')
             if mode=='replace': p['characters']=[c for c in p['characters'] if c['id'] in seen]
             if not dry_run: self.save('projects',projects)
             return dict(project=p['id'],project_created=created,created=added,updated=updated,dry_run=dry_run)
@@ -91,7 +91,11 @@ class Store:
         with self.lock():
             projects=self.projects(); p=find(projects,project); c=find(p['characters'],character)
             if 'voiceID' in values and values['voiceID']: self.voice(values['voiceID'])
-            if any(k not in ('name','role','lines','style','voiceID','notes') for k in values): raise ValueError('Champ non modifiable')
+            if any(k not in ('name','role','lines','style','voiceID','notes','delivery','emotion') for k in values): raise ValueError('Champ non modifiable')
+            if values.get('delivery','faithful') not in ('faithful','expressive'):raise ValueError('Mode de génération invalide')
+            if 'emotion' in values:
+                from .delivery import EMOTIONS
+                if values['emotion'] not in EMOTIONS:raise ValueError('Émotion inconnue')
             c.update(values); self.save('projects',projects)
             return c
     def remove_character(self, project, character):
@@ -105,7 +109,7 @@ class Store:
             it=dict(id=c.get('key',c['id']),name=c['name'],role=c['role'],lines=c.get('altLines') or c['lines'])
             for a,b in [('notes','notes'),('kind','kind'),('lineCount','line_count'),('current','current_voice')]:
                 if a in c: it[b]=c[a]
-            if c.get('voiceID'): it['casting']=dict(voice_id=c['voiceID'],style=c.get('style',''))
+            if c.get('voiceID'): it['casting']=dict(voice_id=c['voiceID'],style=c.get('style',''),delivery=c.get('delivery','faithful'),emotion=c.get('emotion','neutral'))
             chars.append(it)
         return dict(format='mcasting-project/1',name=p['name'],lang=p['lang'],languages=p['langs'],folder=p.get('folder'),characters=chars)
     def casting(self,key):
@@ -125,6 +129,9 @@ class Store:
             if c.get('altLines'): e['lines_alt']=c['altLines']
             if c.get('assigned'): e['assigned_lines']=c['assigned']
             if v['engine'].startswith('qwen3'): e['acting_model']='Qwen/Qwen3-TTS-12Hz-0.6B-Base'
+            if c.get('delivery')=='expressive':
+                from .delivery import instruction
+                e['acting_model']='openbmb/VoxCPM2';e['style']=instruction(c.get('emotion','neutral'),c.get('style',''))
             out[c['id']]=e
         return dict(format='mcasting/1',project=p['name'],lang=p['lang'],languages=p['langs'],characters=out)
     def write_casting(self,key,folder=None):

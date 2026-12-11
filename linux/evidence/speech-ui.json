@@ -1,0 +1,13 @@
+{
+  "toolkit": "Qt/PySide6",
+  "automatic_language": "fr",
+  "transcription": "Bonjour, je suis Lucien. Bienvenue dans ce projet de voix.",
+  "clone_from_transcription": true,
+  "automatic_when_text_empty": true,
+  "emotion": "happy",
+  "model": "openbmb/VoxCPM2",
+  "device": "cuda:0",
+  "sample_rate": 48000,
+  "playback_exit": 0,
+  "casting_export": true
+}

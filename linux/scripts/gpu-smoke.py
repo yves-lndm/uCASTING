@@ -27,6 +27,10 @@ def run(output):
         subprocess.run([str(python()),str(ROOT/'linux/ucasting/worker.py'),str(request)],env=env,check=True,timeout=1800)
         # Inspect actual output with the private audio library (including a nonzero waveform).
         subprocess.run([str(python()),'-c','import soundfile as s,numpy as n,sys; a,r=s.read(sys.argv[1]); assert r==24000 and len(a)>r and n.isfinite(a).all() and n.sqrt(n.mean(a*a))>0.001',r['output']],check=True,env=env)
-    report=dict(cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True)
+    sys.path.insert(0,str(ROOT/'linux/scripts'))
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('speech_features',ROOT/'linux/scripts/speech-features-smoke.py');features=importlib.util.module_from_spec(spec);spec.loader.exec_module(features)
+    speech=features.run(output/'design.wav',output/'speech')
+    report=dict(cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True,transcription=speech['transcription'],emotion_audio=speech['emotion_audio'],speech=speech)
     (output/'validation.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':run(sys.argv[1])

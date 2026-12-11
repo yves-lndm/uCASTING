@@ -1,6 +1,6 @@
 # uCASTING
 
-Casting vocal local pour Ubuntu, dérivé de [mCASTING](https://github.com/starbudweiser/mCASTING). Interface Qt native, bibliothèque de voix, génération Qwen3-TTS sur CUDA, clonage vocal et serveur MCP.
+Casting vocal local pour Ubuntu, dérivé de [mCASTING](https://github.com/starbudweiser/mCASTING). Interface Qt native, bibliothèque de voix, génération Qwen3-TTS sur CUDA, clonage vocal expressif VoxCPM2, transcription automatique Whisper et serveur MCP.
 
 **Portage Ubuntu : Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex.**
 **Co-auteur du portage Ubuntu : ChatGPT (OpenAI) — GPT-6, via Codex.**
@@ -13,6 +13,7 @@ Voir [la documentation Ubuntu](linux/README.md) pour l’installation, les fonct
 ```bash
 ./linux/scripts/install-engine.sh
 ./linux/scripts/install-ui.sh
+./linux/scripts/install-emotion.sh
 ./linux/ucasting-launch
 ```
 
