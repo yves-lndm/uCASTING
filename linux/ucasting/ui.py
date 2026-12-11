@@ -303,6 +303,8 @@ class App(QMainWindow):
         self.project_id=self.store.import_project(spec,name=name)['project'];self.character_id=None;self.refresh_projects();self.navigate('casting');self.status.setText('Projet importé. Les attributions existantes sont conservées.')
     def export_casting(self):
         if not self.project_id:raise ValueError('Créez un projet pour exporter le casting.')
+        if self.character_id:
+            self.store.edit_character(self.project_id,self.character_id,**self.delivery_values(self.delivery_mode,self.emotion,self.style))
         self.status.setText('Casting exporté : '+self.store.write_casting(self.project_id))
     def open_folder(self):
         if not self.project_id:return

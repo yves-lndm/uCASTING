@@ -2,7 +2,7 @@
 
 Co-auteur du portage Ubuntu : **ChatGPT (OpenAI) — GPT-6, via Codex**, avec Yves. Projet amont : Starbudweiser & Claude Code (Anthropic).
 
-Version locale **2.9.0-linux.2**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
+Version locale **2.9.0-linux.3**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
 
 ## Lancer sur Jupiter
 

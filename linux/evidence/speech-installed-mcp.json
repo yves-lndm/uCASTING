@@ -1,0 +1,15 @@
+{
+  "version": "2.9.0-linux.2",
+  "mcp_tools": 14,
+  "transcribe_audio": {
+    "text": "Bonjour, je suis Lucien. Bienvenue dans ce projet de voix.",
+    "language": "fr",
+    "device": "cuda:0",
+    "model": "openai/whisper-large-v3-turbo",
+    "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+    "audio_seconds": 3.4,
+    "seconds": 2.243473899005039
+  },
+  "signed_github_install": true,
+  "previous": "/home/yves/.local/share/ucasting/app/previous"
+}

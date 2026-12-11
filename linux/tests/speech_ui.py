@@ -23,7 +23,7 @@ def run():
         window.assign(voice['id']);window.delivery_mode.setCurrentIndex(window.delivery_mode.findData('expressive'));window.emotion.setCurrentIndex(window.emotion.findData('happy'))
         window.text.setPlainText('Nous devons partir maintenant, le train nous attend.');window.generate_button.click();finish();window.player.wait(timeout=20);assert window.player.returncode==0
         receipt=json.loads(Path(window.audio+'.json').read_text());assert receipt['model']=='openbmb/VoxCPM2' and receipt['emotion']=='happy'
-        window.save_character();window.export_casting();entry=next(iter(json.loads((Path(tmp)/'casting.json').read_text())['characters'].values()));assert entry['acting_model']=='openbmb/VoxCPM2' and 'joyful' in entry['style']
+        window.export_casting();entry=next(iter(json.loads((Path(tmp)/'casting.json').read_text())['characters'].values()));assert entry['acting_model']=='openbmb/VoxCPM2' and 'joyful' in entry['style']
         application.processEvents();window.grab().save(str(ROOT/'linux/evidence/speech-emotion-ui.png'))
         shutil.copyfile(window.audio,ROOT/'linux/evidence/emotional-generated.wav')
         window.navigate('clone');window.clone_name.setText('Ajout avec transcription automatique');window.transcript.clear();window.rights.setChecked(True);window.auto_transcribe.setChecked(True);window.clone();finish()

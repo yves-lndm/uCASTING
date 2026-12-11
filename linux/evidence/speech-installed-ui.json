@@ -1,0 +1,13 @@
+{
+  "toolkit": "Qt/PySide6",
+  "mapped": true,
+  "project": true,
+  "character": true,
+  "assignment": true,
+  "export": true,
+  "reimport": true,
+  "filter": true,
+  "favorites": true,
+  "six_pages": true,
+  "generation_controls_visible_at_minimum_size": true
+}

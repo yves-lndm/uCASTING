@@ -20,7 +20,9 @@ def run():
         vid=store.voices()[0]['id'];window.assign(vid);application.processEvents()
         assert store.project(window.project_id)['characters'][0]['voiceID']==vid
         assert window.generate_button.isVisible() and window.generate_button.mapTo(window,window.generate_button.rect().bottomRight()).y()<window.height()
+        window.delivery_mode.setCurrentIndex(window.delivery_mode.findData('expressive'));window.emotion.setCurrentIndex(window.emotion.findData('happy'))
         window.export_casting();data=json.loads((Path(tmp)/'casting.json').read_text());assert data['format']=='mcasting/1' and data['characters'][cid]['role']=='Guide'
+        assert data['characters'][cid]['acting_model']=='openbmb/VoxCPM2' and 'joyful' in data['characters'][cid]['style'], 'Current emotion was not exported'
         spec=store.export_project(window.project_id);path=Path(tmp)/'import.json';path.write_text(json.dumps(spec))
         with patch('ucasting.ui.QFileDialog.getOpenFileName',return_value=(str(path),'')):window.import_file()
         assert len(store.projects())==1 and len(store.projects()[0]['characters'])==1
