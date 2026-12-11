@@ -14,13 +14,15 @@ SoX could not be found!
 
     If you do (or think that you should) have SoX, double-check your
     path variables.
-    
+
 
 ********
 Warning: flash-attn is not installed. Will only run the manual PyTorch version. Please install flash-attn for faster inference.
 ********
- 
-Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 9569.31it/s]
+
+
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]
+Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 9569.31it/s]
 Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
 {"output": "/home/yves/Projets/uCASTING/.runtime/qualification-ucasting/design.wav", "device": "cuda:0", "seconds": 3.232802623999305, "sample_rate": 24000}
 /bin/sh: 1: sox: not found
@@ -31,12 +33,14 @@ SoX could not be found!
 
     If you do (or think that you should) have SoX, double-check your
     path variables.
-    
+
 
 ********
 Warning: flash-attn is not installed. Will only run the manual PyTorch version. Please install flash-attn for faster inference.
 ********
- 
-Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 8608.45it/s]
+
+
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]
+Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 8608.45it/s]
 Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
 {"output": "/home/yves/Projets/uCASTING/.runtime/qualification-ucasting/base.wav", "device": "cuda:0", "seconds": 2.929935281004873, "sample_rate": 24000}

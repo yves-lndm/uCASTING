@@ -10,20 +10,24 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--prefix',default=str(Path.home()/'.local/share/ucasting'));p.add_argument('--runtime',default=str(ROOT/'.runtime'));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--prefix',default=str(Path.home()/'.local/share/ucasting'));p.add_argument('--runtime',default=str(ROOT/'.runtime'));p.add_argument('--launchers-only',action='store_true');a=p.parse_args()
     spec=importlib.util.spec_from_file_location('builder',ROOT/'linux/scripts/build.py');builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
     prefix=Path(a.prefix).resolve(); app=prefix/'app';app.mkdir(parents=True,exist_ok=True)
-    archive,manifest=builder.build(ROOT/'dist');version=manifest['version'];target=app/'releases'/version
-    if target.exists():raise SystemExit('Version déjà installée ; inspecter avant de remplacer : '+str(target))
-    target.mkdir(parents=True)
-    with tarfile.open(archive) as tar:tar.extractall(target,filter='data')
-    validation=ROOT/'linux/evidence/validation.json'
-    if validation.exists():manifest['validation']=json.loads(validation.read_text())
-    (target/'installed.json').write_text(json.dumps({**manifest,'local_install':True},indent=2)+'\n')
-    current=app/'current'
-    if current.exists():
-        prev=app/'previous';prev.unlink(missing_ok=True);prev.symlink_to(os.readlink(current))
-    temporary=app/'.current.new';temporary.symlink_to(Path('releases')/version);temporary.replace(current)
+    if not a.launchers_only:
+        archive,manifest=builder.build(ROOT/'dist');version=manifest['version'];target=app/'releases'/version
+        if target.exists():raise SystemExit('Version déjà installée ; inspecter avant de remplacer : '+str(target))
+        target.mkdir(parents=True)
+        with tarfile.open(archive) as tar:tar.extractall(target,filter='data')
+        validation=ROOT/'linux/evidence/validation.json'
+        if validation.exists():manifest['validation']=json.loads(validation.read_text())
+        (target/'installed.json').write_text(json.dumps({**manifest,'local_install':True},indent=2)+'\n')
+        current=app/'current'
+        if current.exists():
+            prev=app/'previous';prev.unlink(missing_ok=True);prev.symlink_to(os.readlink(current))
+        temporary=app/'.current.new';temporary.symlink_to(Path('releases')/version);temporary.replace(current)
+    else:
+        current=app/'current'
+        if not (current/'installed.json').is_file():raise SystemExit('Installer et vérifier une version avant de créer les lanceurs.')
     runtime=Path(a.runtime).resolve()
     bindir=Path.home()/'.local/bin';bindir.mkdir(parents=True,exist_ok=True)
     for name, entry, legacy in [('ucasting','ucasting-launch','mcasting-launch'),('ucasting-mcp','ucasting-mcp','mcasting-mcp')]:
