@@ -1,0 +1,13 @@
+{
+  "version": "2.9.0-linux.1",
+  "upstream_tag": "v2.9.0",
+  "signature_verified": true,
+  "archive_sha256": "cecd8b999184e50d1f45167bdfed69bb9a7d56d6978f6dd946e3c51394258e6e",
+  "activated_from_github": true,
+  "current": "releases/2.9.0-linux.1",
+  "previous": "releases/2.8.0-linux.4",
+  "gui_launcher": "/home/yves/.local/bin/ucasting",
+  "gui_process_started": true,
+  "mcp_tools": 13,
+  "release": "https://github.com/yves-lndm/uCASTING/releases/tag/linux-2.9.0-linux.1"
+}

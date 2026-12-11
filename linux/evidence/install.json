@@ -1,6 +1,6 @@
 {
-  "launcher": "/home/yves/.local/bin/mcasting",
-  "application": "/home/yves/.local/share/mcasting-linux/app/current",
-  "runtime": "/home/yves/Projets/mCASTING-Linux/.runtime",
-  "updates": "disabled_pending_approval"
+  "launcher": "/home/yves/.local/bin/ucasting",
+  "application": "/home/yves/.local/share/ucasting/app/current",
+  "runtime": "/home/yves/Projets/uCASTING/.runtime",
+  "updates": "configured_separately_after_signed_release_verification"
 }

@@ -1,13 +1,6 @@
 {
+  "clone_audio": true,
   "cuda": {
-    "torch": "2.10.0+cu128",
-    "cuda_runtime": "12.8",
-    "available": true,
-    "name": "NVIDIA GeForce RTX 5080",
-    "capability": [
-      12,
-      0
-    ],
     "architectures": [
       "sm_70",
       "sm_75",
@@ -17,51 +10,37 @@
       "sm_100",
       "sm_120"
     ],
-    "kernel_ok": true
-  },
-  "unit_tests": true,
-  "ui": {
-    "toolkit": "Qt/PySide6",
-    "mapped": true,
-    "project": true,
-    "character": true,
-    "assignment": true,
-    "export": true,
-    "reimport": true,
-    "filter": true,
-    "favorites": true,
-    "six_pages": true,
-    "generation_controls_visible_at_minimum_size": true
+    "available": true,
+    "capability": [
+      12,
+      0
+    ],
+    "cuda_runtime": "12.8",
+    "kernel_ok": true,
+    "name": "NVIDIA GeForce RTX 5080",
+    "torch": "2.10.0+cu128"
   },
   "design_audio": true,
-  "clone_audio": true,
+  "ui": {
+    "assignment": true,
+    "character": true,
+    "export": true,
+    "favorites": true,
+    "filter": true,
+    "generation_controls_visible_at_minimum_size": true,
+    "mapped": true,
+    "project": true,
+    "reimport": true,
+    "six_pages": true,
+    "toolkit": "Qt/PySide6"
+  },
+  "unit_tests": true,
   "upstream": {
     "repository": "starbudweiser/mCASTING",
-    "tag": "v2.8.0",
-    "commit": "b4c447818e2d9375b2605932320c3e92ae22a58d",
-    "linux_version": "2.8.0-linux.5"
+    "tag": "v2.9.0",
+    "commit": "7adbd8ac5f32359ec31238d0ca37d101a8dc0978",
+    "linux_version": "2.9.0-linux.1"
   },
-  "desktop_audio": {
-    "toolkit": "Qt/PySide6",
-    "clone_import": true,
-    "reference_replacement": true,
-    "casting_preserved_on_replacement": true,
-    "reference_playback_exit": 0,
-    "local_generation": true,
-    "generated_playback_exit": 0,
-    "assignment": true,
-    "casting_export": true,
-    "engine": "qwen3-base"
-  },
-  "sandbox": {
-    "other_projects_inaccessible": true,
-    "github_credentials_inaccessible": true,
-    "signing_key_inaccessible": true,
-    "comfyui_inaccessible": true,
-    "cuda": {
-      "gpu": "NVIDIA GeForce RTX 5080",
-      "kernel_ok": true
-    },
-    "private_xvfb": true
-  }
+  "source_commit": "f969a09095f869495b66d104d84217f1350587f5",
+  "signed_github_release": true
 }
