@@ -1,4 +1,5 @@
 """Actual voice import/replacement/generation/playback through Qt desktop callbacks."""
+from audio_helpers import wait_audio
 import json
 import os
 import shutil
@@ -22,11 +23,11 @@ def run():
             while window.busy and time.monotonic()<deadline:application.processEvents();time.sleep(.03)
             assert not window.busy and not window.error,window.error or 'Timed out'
         finish();clones=[v for v in store.voices() if v.get('refAudio')];assert len(clones)==1
-        vid=clones[0]['id'];window.assign(vid);window.preview();finish();window.player.wait(timeout=20);assert window.player.returncode==0
+        vid=clones[0]['id'];window.assign(vid);window.preview();finish();wait_audio(window)
         old=store.voice(vid)['refAudio'];window.selected_voice=vid;window.prepare_replacement();renamed=Path(tmp)/'reference-renamed.wav';shutil.copyfile(ROOT/'linux/evidence/design.wav',renamed)
         window.clone_file.setText(str(renamed));window.rights.setChecked(True);window.clone();finish()
         assert store.project(window.project_id)['characters'][0]['voiceID']==vid and store.voice(vid)['refAudio']!=old and not (store.audio/old).exists()
-        window.selected_voice=vid;window.text.setPlainText('Le projet de casting est prêt pour la démonstration.');window.generate();finish();window.player.wait(timeout=20);assert window.player.returncode==0
+        window.selected_voice=vid;window.text.setPlainText('Le projet de casting est prêt pour la démonstration.');window.generate();finish();wait_audio(window)
         window.export_casting();entry=json.loads((Path(tmp)/'casting.json').read_text())['characters'][cid];assert entry['voice_id']==vid and Path(entry['ref_audio']).exists()
         shutil.copyfile(window.audio,ROOT/'linux/evidence/desktop-generated.wav');window.close()
         return dict(toolkit='Qt/PySide6',clone_import=True,reference_replacement=True,casting_preserved_on_replacement=True,reference_playback_exit=0,local_generation=True,generated_playback_exit=0,assignment=True,casting_export=True,engine=entry['engine'])

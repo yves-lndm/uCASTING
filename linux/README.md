@@ -30,6 +30,10 @@ Les données suivent les conventions XDG, par défaut `~/.local/share/ucasting/`
 
 Créer un projet, choisir son dossier de destination, ajouter des personnages puis écouter et attribuer des voix. **Écrire casting.json** exporte au format `mcasting/1`. L’import et l’export de projets utilisent `mcasting-project/1`, avec identifiants stables, fusion et conservation des attributions. Les chemins audio du casting sont absolus : copier les fichiers et adapter ces chemins lors d’un transfert vers un autre ordinateur.
 
+Les commandes **Pause / Reprendre** et **Arrêter**, dans la barre du bas, pilotent la lecture depuis tous les écrans. La reprise conserve la position ; choisir un nouvel extrait démarre celui-ci au début.
+
+Pour ajouter un texte à un personnage existant : sélectionner le projet et le personnage dans **Casting**, ouvrir **Fiche**, ajouter une ligne dans **Répliques · une par ligne**, puis **Enregistrer**. Pour le faire dire, ouvrir **Direction vocale**, saisir ce texte dans **Réplique à écouter**, choisir la langue et le moteur, puis **Générer la réplique**. La génération seule ne rajoute pas automatiquement le texte à la fiche ni l’audio à la base de répliques.
+
 La bibliothèque comprend les 600 recettes amont, des filtres, favoris et échantillons créés à la demande. Sa génération par lots peut être mise en pause et reprise. Le clonage accepte un fichier local ou un lien, un intervalle et une transcription exacte. Whisper peut reconnaître le texte et la langue ; la transcription reste modifiable.
 
 **Fidèle · Qwen** privilégie le timbre de référence. **Expressif · VoxCPM2** ajoute une émotion et une consigne de jeu, avec un timbre susceptible de varier légèrement. **Chatterbox V3** et **OmniVoice** proposent d’autres rendus de clonage. Le choix du moteur est conservé dans le casting. Les moteurs supplémentaires et le pont ComfyUI sont décrits dans [OPTIONAL_ENGINES.md](OPTIONAL_ENGINES.md).

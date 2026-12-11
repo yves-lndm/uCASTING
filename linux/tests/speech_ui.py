@@ -1,4 +1,5 @@
 """Real Qt workflow: automatic transcription, clone, emotional synthesis, compatible export."""
+from audio_helpers import wait_audio
 import json,os,shutil,tempfile,time
 from pathlib import Path
 from unittest.mock import patch
@@ -21,7 +22,7 @@ def run():
         transcript=window.transcript.toPlainText();application.processEvents();window.grab().save(str(ROOT/'linux/evidence/speech-clone-ui.png'))
         window.rights.setChecked(True);window.clone();finish();voice=next(v for v in store.voices() if v.get('refAudio'));assert voice['refText']==transcript
         window.assign(voice['id']);window.delivery_mode.setCurrentIndex(window.delivery_mode.findData('expressive'));window.emotion.setCurrentIndex(window.emotion.findData('happy'))
-        window.text.setPlainText('Nous devons partir maintenant, le train nous attend.');window.generate_button.click();finish();window.player.wait(timeout=20);assert window.player.returncode==0
+        window.text.setPlainText('Nous devons partir maintenant, le train nous attend.');window.generate_button.click();finish();wait_audio(window)
         receipt=json.loads(Path(window.audio+'.json').read_text());assert receipt['model']=='openbmb/VoxCPM2' and receipt['emotion']=='happy'
         window.export_casting();entry=next(iter(json.loads((Path(tmp)/'casting.json').read_text())['characters'].values()));assert entry['acting_model']=='openbmb/VoxCPM2' and 'joyful' in entry['style']
         application.processEvents();window.grab().save(str(ROOT/'linux/evidence/speech-emotion-ui.png'))

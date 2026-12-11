@@ -3,10 +3,10 @@ from contextlib import ExitStack
 import json
 import os
 import queue
-import subprocess
 import threading
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QSize
+from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 from PySide6.QtGui import QFont, QDesktopServices, QIcon
 from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,
@@ -30,6 +30,8 @@ AGES={'young':'Jeune','adult':'Adulte','mature':'Mature','senior':'Senior','kid'
 class App(LinesUI,ProjectUI,QMainWindow):
     def __init__(self,store=None):
         super().__init__();self.store=store or Store();self.project_id=self.store.load('ui-state',{}).get('project');self.character_id=None;self.selected_voice=None
+        self.player=QMediaPlayer(self);self.audio_output=QAudioOutput(self);self.player.setAudioOutput(self.audio_output)
+        self.player.playbackStateChanged.connect(self.update_playback_controls);self.player.errorOccurred.connect(self.playback_error)
         self.audio=None;self.busy=False;self.jobs=queue.Queue();self.error=None;self.replacing=None;self.page='casting';self.limit=24
         self.favorites=set(self.store.load('favorites',[]));self.gender='';self.favorites_only=False;self.compact=False
         self.setAcceptDrops(True);self.setWindowTitle('uCASTING · Ubuntu');self.resize(1680,1000);self.setMinimumSize(1250,800)
@@ -62,7 +64,9 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.import_button=button('Importer',self.guard(self.import_file),'ghost','import');hl.addWidget(self.import_button);self.export_button=button('Écrire casting.json',self.guard(self.export_casting),'primary','export');hl.addWidget(self.export_button);wl.addWidget(heading)
         self.stack=QStackedWidget();wl.addWidget(self.stack,1)
         self.build_casting();self.build_projects();self.build_clone();self.build_models();self.build_lines();self.build_sfx()
-        foot,fl=row();self.status=label('Prêt. Tout reste sur cet ordinateur.','Small');fl.addWidget(self.status,1)
+        foot,fl=row();self.pause_button=button('Pause',self.toggle_playback,'ghost');self.pause_button.setEnabled(False);fl.addWidget(self.pause_button)
+        self.stop_button=button('Arrêter',self.player.stop,'ghost');self.stop_button.setEnabled(False);fl.addWidget(self.stop_button)
+        self.status=label('Prêt. Tout reste sur cet ordinateur.','Small');fl.addWidget(self.status,1)
         self.progress=QProgressBar();self.progress.setRange(0,0);self.progress.setFixedWidth(150);self.progress.hide();fl.addWidget(self.progress);wl.addWidget(foot)
         self.timer=QTimer(self);self.timer.timeout.connect(self.poll);self.timer.start(100)
         self.refresh_projects();self.refresh_voices();self.navigate('casting')
@@ -428,8 +432,18 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.work(lambda:render(self.store,engine.generate(self.store,key,text,lang,style=direction,expressive=expressive,emotion=mood,backend=backend),fx),self.ready_audio)
     def play(self):
         if not self.audio:raise ValueError('Aucun audio n’a encore été généré.')
-        if hasattr(self,'player') and self.player.poll() is None:self.player.terminate()
-        self.player=subprocess.Popen(['ffplay','-nodisp','-autoexit','-loglevel','error',self.audio],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);self.status.setText('Lecture · '+Path(self.audio).name)
+        self.player.stop();self.player.setSource(QUrl.fromLocalFile(str(Path(self.audio).resolve())))
+        self.player.play();self.status.setText('Lecture · '+Path(self.audio).name)
+    def toggle_playback(self):
+        state=self.player.playbackState()
+        if state==QMediaPlayer.PlayingState:self.player.pause()
+        elif state==QMediaPlayer.PausedState:self.player.play()
+    def update_playback_controls(self,state):
+        active=state!=QMediaPlayer.StoppedState
+        self.pause_button.setEnabled(active);self.stop_button.setEnabled(active)
+        self.pause_button.setText('Reprendre' if state==QMediaPlayer.PausedState else 'Pause')
+    def playback_error(self,error,message):
+        if error!=QMediaPlayer.NoError:self.status.setText('Lecture impossible : '+message)
     def choose_audio(self):
         path,_=QFileDialog.getOpenFileName(self,'Choisir une référence audio','','Audio (*.wav *.mp3 *.m4a *.flac *.ogg);;Tous les fichiers (*)')
         if path:self.clone_file.setText(path)
@@ -524,7 +538,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
     def closeEvent(self,event):
         if self.busy and not os.environ.get('UCASTING_TEST'):
             if QMessageBox.question(self,'Calcul en cours','Quitter pendant la génération ?')!=QMessageBox.Yes:event.ignore();return
-        if hasattr(self,'player') and self.player.poll() is None:self.player.terminate()
+        self.player.stop()
         event.accept()
 
 def main():

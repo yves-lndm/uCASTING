@@ -18,6 +18,7 @@ def run(output):
     subprocess.run(['/usr/bin/python3','-m','unittest','discover','-s',str(ROOT/'linux/tests'),'-p','test_*.py'],env=env,check=True)
     ui_python=Path(env['UCASTING_RUNTIME'])/'ui-venv/bin/python'
     ui=json.loads(subprocess.check_output([str(ui_python),str(ROOT/'linux/tests/ui_smoke.py')],env=env,text=True))
+    playback=json.loads(subprocess.check_output([str(ui_python),str(ROOT/'linux/tests/playback_ui.py')],env=env,text=True))
     text='Bonjour, je suis Lucien. Bienvenue dans ce projet de voix.'
     for kind in ['design','base']:
         r=dict(kind=kind,text=text if kind=='design' else 'Le casting fonctionne maintenant sur Ubuntu avec une voix locale.',lang='fr',device='cuda:0',output=str(output/(kind+'.wav')))
@@ -36,6 +37,6 @@ def run(output):
     assert ui.get('line_library') and ui.get('assigned_casting_export')
     optional=json.loads(subprocess.check_output([str(ui_python),str(ROOT/'linux/tests/optional_ui.py'),str(output/'design.wav'),str(output/'optional')],env=env,text=True))
     assert all(optional[k]['cuda'] and optional[k]['casting_export'] for k in ('chatterbox','omnivoice','sfx'))
-    report=dict(sfx_audio=True,optional_speech=True,optional=optional,line_library=lines['line_library'],lines=lines,cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True,transcription=speech['transcription'],emotion_audio=speech['emotion_audio'],speech=speech)
+    report=dict(playback=playback,sfx_audio=True,optional_speech=True,optional=optional,line_library=lines['line_library'],lines=lines,cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True,transcription=speech['transcription'],emotion_audio=speech['emotion_audio'],speech=speech)
     (output/'validation.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':run(sys.argv[1])

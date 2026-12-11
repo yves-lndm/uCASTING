@@ -1,4 +1,5 @@
 """Real Qt -> private backend -> WAV -> Whisper -> compatible casting export."""
+from audio_helpers import wait_audio
 import array,json,math,os,tempfile,time,wave
 from pathlib import Path
 from PySide6.QtWidgets import QApplication
@@ -16,7 +17,7 @@ def run(reference,output):
             window.delivery_mode.setCurrentIndex(window.delivery_mode.findData(backend));window.text.setPlainText(text);window.generate_button.click();deadline=time.monotonic()+240
             while window.busy and time.monotonic()<deadline:app.processEvents();time.sleep(.03)
             assert not window.busy and not window.error,window.error
-            if hasattr(window,'player'):window.player.wait(timeout=20)
+            wait_audio(window)
             path=Path(window.audio);receipt=json.loads(Path(str(path)+'.json').read_text());assert receipt['mode']==backend and receipt['device']=='cuda:0'
             with wave.open(str(path)) as f:sr=f.getframerate();samples=array.array('h',f.readframes(f.getnframes()))
             rms=math.sqrt(sum(v*v for v in samples)/len(samples))/32768;assert sr==24000 and len(samples)>sr and rms>.001
@@ -26,7 +27,7 @@ def run(reference,output):
         window.navigate('sfx');app.processEvents();assert window.sfx_page.isVisible();window.sfx_prompt.setPlainText('A low dragon growl echoing in a cave.');window.sfx_duration.setValue(3);window.generate_sfx();deadline=time.monotonic()+240
         while window.busy and time.monotonic()<deadline:app.processEvents();time.sleep(.03)
         assert not window.busy and not window.error,window.error
-        if hasattr(window,'player'):window.player.wait(timeout=20)
+        wait_audio(window)
         path=Path(window.last_sfx);receipt=json.loads(Path(str(path)+'.json').read_text());assert receipt['device']=='cuda:0' and receipt['mode']=='sfx'
         with wave.open(str(path)) as f:sr=f.getframerate();channels=f.getnchannels();samples=array.array('h',f.readframes(f.getnframes()))
         rms=math.sqrt(sum(v*v for v in samples)/len(samples))/32768;assert sr==44100 and channels==2 and rms>.0001
