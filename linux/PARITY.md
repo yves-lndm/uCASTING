@@ -23,7 +23,7 @@ Comparaison des sources officielles conservées dans `Sources/`, pas seulement d
 | Mises à jour et retour arrière | Disponible | Qualification CUDA/Qt, signature Ed25519, activation atomique ; conservation de la version précédente |
 | Comparaison de plusieurs moteurs et chronométrage | À porter | Deux modes disponibles, pas encore l’assistant de comparaison du Mac |
 | Chatterbox multilingue V3 et ses langues supplémentaires | À porter/installer/qualifier | L’API officielle PyTorch doit être isolée ; aucune dépendance MLX ne peut être reprise telle quelle |
-| OmniVoice | À porter/installer/qualifier | API officielle PyTorch à isoler et tester sur la RTX 5080 |
+| OmniVoice | À porter/installer/qualifier | API officielle PyTorch à isoler et tester sur la RTX 5080 ; le codec embarqué possède sa propre licence Boson Higgs Audio 2 Community, distincte de celle du code OmniVoice |
 | Fish Audio Drama 3 | À porter et qualifier | Modèle officiel 35B, licence Fish Audio Community ; aucun téléchargement ni acceptation de conditions n’a été effectué |
 | Stable Audio 3 Small SFX (cris/bruitages génératifs) | Bloqué pour l’accès aux poids officiels, adaptateur non porté | Le dépôt HF officiel exige une connexion et l’acceptation personnelle du partage d’informations/conditions ; aucun miroir de contournement utilisé |
 | Analyse de personnages par Ollama/LM Studio | À porter | Aucun serveur personnel ni contenu d’autres projets consulté |

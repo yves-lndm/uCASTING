@@ -125,3 +125,9 @@ Les exports JSON/CSV portent sur tous les résultats du filtre, même au-delà d
 Dans le casting, sélectionner un personnage ou une voix conserve la position des panneaux et l’ordre du catalogue. Un test Qt avec 40 personnages vérifie les ascenseurs de personnages, de voix et de fiche, y compris après un changement de focus.
 
 L’icône du lanceur est désormais une copie exacte de l’icône officielle MIT de mCASTING (micro blanc sur fond orange). Les mentions Starbudweiser restent dans LICENSE et THIRD_PARTY.md. Les données utilisateur restent séparées de chaque version installée.
+
+### Installation de linux.4 sur Jupiter
+
+La release signée `linux-2.9.0-linux.4` (commit `8d2769263617c19e538b5611ef4f0127344f2670`, qualification GitHub `48695736284`) est installée depuis GitHub : Ed25519 et SHA-256 vérifiés, `current` = linux.4 et `previous` = linux.3. Les 31 tests unitaires, le parcours Qt avec 40 personnages sans saut de défilement, l’Inbox et l’export, Qwen/Whisper/VoxCPM2 sur CUDA et le rendu d’effet robot ont passé la qualification. Le parcours Qt et la liste des 22 outils MCP ont été rejoués depuis la version installée. Les services de reconstruction et de mise à jour restent actifs ; un contrôle du service de mise à jour retourne un statut de réussite. L’icône installée est identique au PNG officiel. Fermer puis rouvrir l’application pour charger les nouveaux écrans ; la fenêtre existante n’a pas été fermée automatiquement.
+
+Preuves : `evidence/lines-final-install.json`, `lines-github-qualification.json`, `lines-installed-ui.json`, `lines-validation.json`, `lines-update.json` et captures `ucasting-lines-new.png`/`ucasting-casting-new.png`. Les poids et audios d’essai restent exclus de la publication.
