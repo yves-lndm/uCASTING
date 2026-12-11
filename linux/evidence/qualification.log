@@ -24,7 +24,7 @@ Warning: flash-attn is not installed. Will only run the manual PyTorch version. 
 Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]
 Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 10216.59it/s]
 Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
-{"output": "/home/yves/Projets/mCASTING-Linux/.runtime/qualification/design.wav", "device": "cuda:0", "seconds": 2.7734834629955003, "sample_rate": 24000}
+{"output": "<repository>/.runtime/qualification/design.wav", "device": "cuda:0", "seconds": 2.7734834629955003, "sample_rate": 24000}
 /bin/sh: 1: sox: not found
 SoX could not be found!
 
@@ -43,4 +43,4 @@ Warning: flash-attn is not installed. Will only run the manual PyTorch version. 
 Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]
 Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 10260.81it/s]
 Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
-{"output": "/home/yves/Projets/mCASTING-Linux/.runtime/qualification/base.wav", "device": "cuda:0", "seconds": 2.9172313939998276, "sample_rate": 24000}
+{"output": "<repository>/.runtime/qualification/base.wav", "device": "cuda:0", "seconds": 2.9172313939998276, "sample_rate": 24000}

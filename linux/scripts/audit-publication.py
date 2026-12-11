@@ -30,5 +30,7 @@ def run():
         oid=line.split(b' ',1)[0].decode()
         if git('cat-file','-t',oid).strip()==b'blob':
             assert not any(re.search(pattern,git('cat-file','blob',oid)) for pattern in patterns),'Possible credential in a port-history object'
-    return dict(repository=str(ROOT),tracked_files=len(files),scope='uCASTING and official mCASTING history only',symlinks=False,credentials=False,other_projects=False)
+    import importlib.util
+    spec=importlib.util.spec_from_file_location('public_text',ROOT/'linux/scripts/check-public-text.py');privacy=importlib.util.module_from_spec(spec);spec.loader.exec_module(privacy);privacy.run()
+    return dict(personal_local_information=False,repository='.',tracked_files=len(files),scope='uCASTING and official mCASTING history only',symlinks=False,credentials=False,other_projects=False)
 if __name__=='__main__':print(json.dumps(run(),indent=2))

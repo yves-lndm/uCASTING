@@ -11,5 +11,5 @@
     "seconds": 2.243473899005039
   },
   "signed_github_install": true,
-  "previous": "/home/yves/.local/share/ucasting/app/previous"
+  "previous": "<application-data>/app/previous"
 }

@@ -88,6 +88,7 @@ def fetch(url,path):
 def remote(config):
     cfg=json.loads(Path(config).read_text())
     if not cfg.get('enabled'):raise ValueError('Updates disabled pending repository/key approval')
+    for field in ('public_key','install_root'):cfg[field]=str(Path(cfg[field]).expanduser())
     repo=cfg['repository']
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repo):raise ValueError('Invalid repository')
     with tempfile.TemporaryDirectory() as tmp:

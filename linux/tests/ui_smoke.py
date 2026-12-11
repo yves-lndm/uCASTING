@@ -14,9 +14,9 @@ def run():
     with tempfile.TemporaryDirectory() as tmp:
         store=Store(Path(tmp)/'data');window=App(store);window.resize(1250,800);window.show();application.processEvents()
         assert window.isVisible()
-        with patch('ucasting.ui.QInputDialog.getText',return_value=('Test interface Jupiter',True)),patch('ucasting.ui.QFileDialog.getExistingDirectory',return_value=tmp):window.new_project()
+        with patch('ucasting.ui.QInputDialog.getText',return_value=('Projet de démonstration',True)),patch('ucasting.ui.QFileDialog.getExistingDirectory',return_value=tmp):window.new_project()
         with patch('ucasting.ui.QInputDialog.getText',return_value=('Narratrice',True)):window.add_character()
-        cid=window.character_id;window.role.setText('Guide');window.lines.setPlainText('Bonjour depuis Jupiter.');window.save_character()
+        cid=window.character_id;window.role.setText('Guide');window.lines.setPlainText('Bonjour depuis notre studio.');window.save_character()
         vid=store.voices()[0]['id'];window.assign(vid);application.processEvents()
         assert store.project(window.project_id)['characters'][0]['voiceID']==vid
         assert window.generate_button.isVisible() and window.generate_button.mapTo(window,window.generate_button.rect().bottomRight()).y()<window.height()
@@ -52,9 +52,9 @@ def run():
         if os.environ.get('UCASTING_SCREENSHOTS'):
             directory=Path(os.environ['UCASTING_SCREENSHOTS']);directory.mkdir(parents=True,exist_ok=True);window.resize(1680,1000)
             for page in ['lines','casting']:
-                window.navigate(page)
+                window.navigate(page);window.status.setText('Démonstration avec des données synthétiques.')
                 if page=='casting':window.details_tabs.setCurrentIndex(1)
-                application.processEvents();window.grab().save(str(directory/('ucasting-'+page+'-new.png')))
+                application.processEvents();window.grab().save(str(directory/('ui-'+page+'.png')))
         result=dict(toolkit='Qt/PySide6',mapped=True,project=True,character=True,assignment=True,export=True,reimport=True,filter=True,favorites=True,seven_pages=True,line_library=True,inbox_import=True,line_assignment=True,assigned_casting_export=True,line_csv_export=True,generation_controls_visible_at_minimum_size=True)
         window.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete)
         from scroll_smoke import run as scroll_test

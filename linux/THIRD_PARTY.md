@@ -31,6 +31,6 @@ Sources : https://huggingface.co/openai/whisper-large-v3-turbo ; https://hugging
 
 - Chatterbox : code officiel MIT (révision Git épinglée dans chatterbox-requirements.lock), poids ResembleAI/chatterbox révision épinglée dans models.json ; V3 utilisé. Perth et ses modèles de marquage restent actifs. L’auxiliaire de segmentation chinoise spacy-pkuseg est préparé depuis sa release officielle v0.0.26, archive épinglée par SHA-256, dans le HOME privé du moteur. Aucun de ces poids n’est redistribué.
 - OmniVoice : code Apache-2.0, package 0.2.1 ; les poids embarquent un codec sous Boson Higgs Audio 2 Community License (fichier audio_tokenizer/LICENSE conservé dans le snapshot). Ne pas assimiler la licence du codec à celle du code.
-- Fish Drama 3 : Fish Audio Community License ; poids privés téléchargés, sans redistribution. Le connecteur n’est pas une offre de service hébergé et son inférence sur Jupiter n’est pas qualifiée.
+- Fish Drama 3 : Fish Audio Community License ; poids privés téléchargés, sans redistribution. Le connecteur n’est pas une offre de service hébergé et son inférence sur une configuration à 16 Go de VRAM n’est pas qualifiée.
 - Stable Audio 3 : code MIT, révision Git épinglée dans sfx-requirements.lock ; poids Stability Community et composants Gemma, accès personnel conditionné via HF. L’archive applicative ne contient ni poids, ni jeton, ni acceptation de licence au nom de l’utilisateur.
-- Les nœuds ComfyUI sont du code du portage uCASTING. Ils ne copient aucun code de M-22 ou d’autres nœuds installés ; ComfyUI lui-même n’est pas redistribué.
+- Les nœuds ComfyUI sont du code du portage uCASTING. Ils ne copient aucun code provenant d’autres nœuds installés ; ComfyUI lui-même n’est pas redistribué.

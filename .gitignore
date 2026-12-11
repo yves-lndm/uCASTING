@@ -13,3 +13,9 @@ __pycache__/
 linux/evidence/*.wav
 linux/evidence/*-request.json
 linux/evidence/*-state/
+
+# Raw local validation material stays private; publish only reviewed examples.
+linux/evidence/*.log
+linux/evidence/*.png
+!linux/evidence/ui-casting.png
+!linux/evidence/ui-lines.png

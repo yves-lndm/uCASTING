@@ -147,7 +147,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         def changed():
             express=mode.currentData()=='expressive';emotion.setEnabled(express);style_field.setEnabled(express)
             if mode.currentData() in ('chatterbox','omnivoice'):hint.setText('Clonage multilingue depuis la même référence ; émotion imposée indisponible pour ce moteur.');return
-            if mode.currentData()=='fish':hint.setText('Serveur Fish local requis ; poids trop volumineux pour la VRAM de Jupiter. Les balises de jeu se saisissent dans la réplique.');return
+            if mode.currentData()=='fish':hint.setText('Serveur Fish local requis ; poids trop volumineux pour la VRAM de la configuration actuelle. Les balises de jeu se saisissent dans la réplique.');return
             hint.setText('Émotion appliquée à la génération. Le timbre peut varier légèrement.' if express else 'Timbre de référence, sans émotion imposée. Choisissez Expressif pour diriger le jeu.')
         mode.currentIndexChanged.connect(changed)
         style_field.textEdited.connect(lambda text:mode.setCurrentIndex(1) if text.strip() else None)
@@ -180,7 +180,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         rl.addWidget(button('Enregistrer la référence',self.guard(self.clone),'primary','clone'));ml.addWidget(record,2);layout.addWidget(middle);layout.addStretch();self.clone_page=scroll(page);self.stack.addWidget(self.clone_page)
     def build_models(self):
         page=QWidget();layout=QVBoxLayout(page);layout.setContentsMargins(0,0,8,0);layout.setSpacing(16)
-        layout.addWidget(label('Les modèles restent sur Jupiter. CUDA est utilisé après vérification par un calcul réel.','Muted',True))
+        layout.addWidget(label('Les modèles restent sur cet ordinateur. CUDA est utilisé après vérification par un calcul réel.','Muted',True))
         self.model_cards=QVBoxLayout();self.model_cards.setSpacing(14);layout.addLayout(self.model_cards)
         mcp,ml=panel();ml.addWidget(label('SERVEUR MCP','Section'));ml.addWidget(label('Votre casting, accessible aux agents','Name'));ml.addWidget(label('Le serveur stdio partage les mêmes projets et la même bibliothèque.','Muted',True))
         line,ll=row();cmd=str(Path.home()/'.local/bin/ucasting-mcp');field=QLineEdit(cmd);field.setReadOnly(True);ll.addWidget(field,1);ll.addWidget(button('Copier',lambda:QApplication.clipboard().setText(cmd),'ghost','copy'));ml.addWidget(line);layout.addWidget(mcp)

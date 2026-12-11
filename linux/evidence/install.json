@@ -1,6 +1,6 @@
 {
-  "launcher": "/home/yves/.local/bin/ucasting",
-  "application": "/home/yves/.local/share/ucasting/app/current",
-  "runtime": "/home/yves/Projets/uCASTING/.runtime",
+  "launcher": "<user-path>",
+  "application": "<application-data>/app/current",
+  "runtime": "<repository>/.runtime",
   "updates": "configured_separately_after_signed_release_verification"
 }

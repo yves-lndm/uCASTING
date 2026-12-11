@@ -9,7 +9,7 @@ from ucasting.mcp import handle
 class CastingTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.store=Store(Path(self.tmp.name)/'data')
-        self.spec=dict(format='mcasting-project/1',name='Jupiter test',languages=['fr','en'],folder=self.tmp.name,
+        self.spec=dict(format='mcasting-project/1',name='Projet de validation',languages=['fr','en'],folder=self.tmp.name,
                        characters=[dict(id='hero',name='Héroïne',role='Narratrice',lines={'fr':['Bonjour'],'en':['Hello']})])
     def test_catalog_matches_upstream_ids_and_counts(self):
         voices=recipes(); self.assertEqual(len(voices),600); self.assertEqual(len({v['id'] for v in voices}),600)
@@ -53,7 +53,7 @@ class CastingTests(unittest.TestCase):
         self.assertIsNone(handle(self.store,{'method':'notifications/initialized'}))
         def call(name,a):return handle(self.store,{'id':2,'method':'tools/call','params':{'name':name,'arguments':a}})['result']
         self.assertNotIn('isError',call('import_project',{'project_json':json.dumps(self.spec)}))
-        self.assertTrue(call('set_casting',{'project':'Jupiter test','character':'Héroïne','voice_id':'bad'})['isError'])
-        self.assertNotIn('isError',call('set_casting',{'project':'Jupiter test','character':'Héroïne','voice_id':recipes()[0]['id']}))
-        out=call('write_casting',{'project':'Jupiter test'}); self.assertTrue(Path(json.loads(out['content'][0]['text'])['path']).exists())
+        self.assertTrue(call('set_casting',{'project':'Projet de validation','character':'Héroïne','voice_id':'bad'})['isError'])
+        self.assertNotIn('isError',call('set_casting',{'project':'Projet de validation','character':'Héroïne','voice_id':recipes()[0]['id']}))
+        out=call('write_casting',{'project':'Projet de validation'}); self.assertTrue(Path(json.loads(out['content'][0]['text'])['path']).exists())
 if __name__=='__main__':unittest.main()

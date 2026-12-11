@@ -34,4 +34,4 @@ def install(comfy,app,runtime,models):
             links[key]=str(link)
     return dict(plugin=str(plugin),config=str(config),model_links=links,comfy_dependencies_changed=False,restart_required=True)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--comfy',default='/opt/ComfyUI');p.add_argument('--app-root',default=str(ROOT));p.add_argument('--runtime',default=str(ROOT/'.runtime'));p.add_argument('--models',default=str(Path.home()/'IA/models/TTS/uCASTING'));a=p.parse_args();print(json.dumps(install(a.comfy,a.app_root,a.runtime,a.models),indent=2))
+    p=argparse.ArgumentParser();p.add_argument('--comfy',required=True);p.add_argument('--app-root',default=str(ROOT));p.add_argument('--runtime',default=str(ROOT/'.runtime'));p.add_argument('--models',default=str(Path.home()/'.local/share/ucasting/shared-models'));a=p.parse_args();print(json.dumps(install(a.comfy,a.app_root,a.runtime,a.models),indent=2))

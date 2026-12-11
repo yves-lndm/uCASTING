@@ -27,7 +27,7 @@ def speak(request):
     try:
         with urllib.request.build_opener(NoRedirect).open(query,timeout=600) as response:data=response.read(128*1024*1024)
     except urllib.error.URLError as error:
-        raise RuntimeError('Serveur Fish Drama 3 indisponible sur '+base+'. Les poids officiels nécessitent plus de VRAM que les 16 Go de Jupiter. Voir OPTIONAL_ENGINES.md.') from error
+        raise RuntimeError('Serveur Fish Drama 3 indisponible sur '+base+'. Les poids officiels nécessitent une quantité de VRAM compatible avec le modèle. Voir OPTIONAL_ENGINES.md.') from error
     with tempfile.TemporaryDirectory(prefix='ucasting-fish-') as tmp:
         source=Path(tmp)/'server.wav';source.write_bytes(data);dest=Path(request['output']);dest.parent.mkdir(parents=True,exist_ok=True);temp=dest.with_suffix('.tmp.wav')
         try:subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-i',str(source),'-acodec','pcm_s16le',str(temp)],check=True,capture_output=True,timeout=120);temp.replace(dest)

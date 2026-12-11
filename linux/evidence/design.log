@@ -20,4 +20,4 @@ Fetching 13 files:  92%|█████████▏| 12/13 [00:34<00:02,  2.8
 Fetching 13 files: 100%|██████████| 13/13 [00:35<00:00,  2.75s/it]
 Fetching 13 files: 100%|██████████| 13/13 [00:35<00:00,  2.75s/it]
 Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
-{"output": "/home/yves/Projets/mCASTING-Linux/linux/evidence/design.wav", "device": "cuda:0", "seconds": 38.71448190599767, "sample_rate": 24000}
+{"output": "<repository>/linux/evidence/design.wav", "device": "cuda:0", "seconds": 38.71448190599767, "sample_rate": 24000}

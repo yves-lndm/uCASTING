@@ -2,13 +2,13 @@
 
 Les poids restent hors de Git et des archives. Chaque moteur utilise un environnement versionné distinct, avec PyTorch CUDA privé. Ni le Python ni les paquets de ComfyUI ne sont modifiés. Les autres projets ne font pas partie de cette intégration.
 
-| Moteur                    | Utilisation                                        | Installation sur Jupiter                                                                    |
-| :------------------------ | :------------------------------------------------- | :------------------------------------------------------------------------------------------ |
-| Qwen et VoxCPM2           | Voix fidèles, création de voix et émotions         | Disponibles dans uCASTING et via les nouveaux nœuds ComfyUI                                 |
-| Chatterbox multilingue V3 | Clonage dans 23 langues                            | Poids et environnement privés ; français qualifié sur CUDA                                  |
-| OmniVoice                 | Clonage et création de voix depuis une description | Poids et environnement privés ; français qualifié sur CUDA                                  |
-| Fish Drama 3              | Dialogues, clonage et balises de jeu               | Poids officiels téléchargés ; connecteur local préparé, inférence non qualifiée sur Jupiter |
-| Stable Audio 3 Small SFX  | Bruitages depuis une description                   | Poids téléchargés après activation de l’accès ; génération CUDA qualifiée                   |
+| Moteur                    | Utilisation                                        | Disponibilité                                                                                                         |
+| :------------------------ | :------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
+| Qwen et VoxCPM2           | Voix fidèles, création de voix et émotions         | Disponibles dans uCASTING et via les nouveaux nœuds ComfyUI                                                           |
+| Chatterbox multilingue V3 | Clonage dans 23 langues                            | Poids et environnement privés ; français qualifié sur CUDA                                                            |
+| OmniVoice                 | Clonage et création de voix depuis une description | Poids et environnement privés ; français qualifié sur CUDA                                                            |
+| Fish Drama 3              | Dialogues, clonage et balises de jeu               | Poids officiels téléchargés ; connecteur local préparé, inférence non qualifiée sur la configuration de qualification |
+| Stable Audio 3 Small SFX  | Bruitages depuis une description                   | Poids téléchargés après activation de l’accès ; génération CUDA qualifiée                                             |
 
 ## uCASTING
 
@@ -30,7 +30,7 @@ Ces commandes installent les bibliothèques. Le téléchargement des poids s’e
 
 ## ComfyUI
 
-Nœuds installés sous `/opt/ComfyUI/custom_nodes/ucasting-local`, catégorie **uCASTING** :
+Nœuds installés sous `<dossier-ComfyUI>/custom_nodes/ucasting-local`, catégorie **uCASTING** :
 
 - **Voix locale** : référence AUDIO + transcription + texte → AUDIO, choix Qwen, VoxCPM2, Chatterbox V3, OmniVoice ou serveur Fish local.
 - **Créer une voix** : description + texte → AUDIO, avec Qwen VoiceDesign ou OmniVoice.
@@ -41,12 +41,12 @@ Les nœuds rendent les modèles d’images en cache à ComfyUI avant de lancer u
 
 Redémarrer ComfyUI pour charger ces nœuds. Workflows d’exemple : `linux/comfy/ucasting-voice.json` et `ucasting-sfx.json`, également copiés dans le dossier du nœud. Charger le workflow vocal, choisir/téléverser son extrait dans **LoadAudio**, saisir sa transcription exacte puis lancer la file. Le workflow SFX nécessite l’accès et le téléchargement du modèle.
 
-Les liens `/home/yves/IA/models/TTS/uCASTING/<moteur>` pointent vers les snapshots de `.runtime/huggingface/hub`. Ce sont les mêmes fichiers que dans uCASTING, sans deuxième copie. La présence d’un dossier/lien ne signifie pas que son téléchargement est complet : l’application contrôle les fichiers requis.
+Les liens `<dossier-partagé>/<moteur>` pointent vers les snapshots de `.runtime/huggingface/hub`. Ce sont les mêmes fichiers que dans uCASTING, sans deuxième copie. La présence d’un dossier/lien ne signifie pas que son téléchargement est complet : l’application contrôle les fichiers requis.
 
 Le fichier privé `~/.config/ucasting/comfy-bridge.json` indique le dossier applicatif et le runtime ; aucune clé n’y est stockée. Installation/reconfiguration du pont :
 
 ```bash
-python3 linux/scripts/install-comfy-bridge.py --comfy /opt/ComfyUI
+python3 linux/scripts/install-comfy-bridge.py --comfy "/chemin/vers/ComfyUI" --models "/chemin/vers/les-modeles-partages"
 ```
 
 Le script installe uniquement ces nœuds, leurs workflows et les liens de modèles. Il conserve la version précédente de sa configuration et de son module lors d’un remplacement. Il ne modifie pas les autres nœuds, les workflows existants, `extra_model_paths.yaml` ni le venv ComfyUI. Pour désactiver le pont, déplacer seulement `custom_nodes/ucasting-local` hors de `custom_nodes`, puis redémarrer ComfyUI.
@@ -55,7 +55,7 @@ Le script installe uniquement ces nœuds, leurs workflows et les liens de modèl
 
 Le connecteur appelle le serveur **SGLang-Omni** local, par défaut `http://127.0.0.1:8093/v1/audio/speech`. `UCASTING_FISH_URL` permet une autre adresse locale. Il transmet la référence comme données audio, pas comme URL externe. Les réponses sont converties en WAV PCM 16 bits.
 
-Le déploiement officiel annonce 37 Go de poids FP8 ; la variante int4 demande encore 20,8 Go avant cache KV et vocodeur. La RTX 5080 de Jupiter possède 16 Go. Le téléchargement ne suffit donc pas à permettre l’inférence locale avec ce déploiement. Aucun serveur lourd n’est démarré automatiquement et aucune réussite de synthèse Fish n’est revendiquée. Une implémentation avec déchargement CPU compatible ou un matériel disposant de davantage de VRAM reste nécessaire. Le connecteur accepte un serveur local fonctionnel lorsqu’il sera disponible.
+Le déploiement officiel annonce 37 Go de poids FP8 ; la variante int4 demande encore 20,8 Go avant cache KV et vocodeur. Une carte disposant de 16 Go de VRAM ne peut pas contenir ces poids en entier. Le téléchargement ne suffit donc pas à permettre l’inférence locale avec ce déploiement. Aucun serveur lourd n’est démarré automatiquement et aucune réussite de synthèse Fish n’est revendiquée. Une implémentation avec déchargement CPU compatible ou un matériel disposant de davantage de VRAM reste nécessaire. Le connecteur accepte un serveur local fonctionnel lorsqu’il sera disponible.
 
 Sources : [guide officiel Drama 3](https://sgl-project.github.io/sglang-omni/cookbook/fishaudio_drama3.html), [licence Fish](https://huggingface.co/fishaudio/drama-3/blob/main/LICENSE).
 

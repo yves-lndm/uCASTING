@@ -1,6 +1,6 @@
 {
-  "audio": "/home/yves/.local/share/mcasting-linux/audio/man-young-low-0-fr.wav",
-  "casting": "/home/yves/.local/share/mcasting-linux/demo/casting.json",
+  "audio": "<application-data>/audio/man-young-low-0-fr.wav",
+  "casting": "<application-data>/demo/casting.json",
   "voice": "man-young-low-0",
   "runtime_isolated": true
 }

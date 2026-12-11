@@ -2,5 +2,5 @@
 Description=Install signed and tested uCASTING Ubuntu releases
 [Service]
 Type=oneshot
-Environment=UCASTING_RUNTIME=/home/yves/Projets/uCASTING/.runtime
+EnvironmentFile=%h/.config/ucasting/runtime.env
 ExecStart=/usr/bin/python3 %h/.local/share/ucasting/app/current/linux/scripts/update.py check --config %h/.config/ucasting/update.json
