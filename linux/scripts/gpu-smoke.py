@@ -31,6 +31,9 @@ def run(output):
     import importlib.util
     spec=importlib.util.spec_from_file_location('speech_features',ROOT/'linux/scripts/speech-features-smoke.py');features=importlib.util.module_from_spec(spec);spec.loader.exec_module(features)
     speech=features.run(output/'design.wav',output/'speech')
-    report=dict(cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True,transcription=speech['transcription'],emotion_audio=speech['emotion_audio'],speech=speech)
+    spec=importlib.util.spec_from_file_location('line_features',ROOT/'linux/scripts/lines-smoke.py');line_features=importlib.util.module_from_spec(spec);spec.loader.exec_module(line_features)
+    lines=line_features.run(output/'design.wav',output/'lines')
+    assert ui.get('line_library') and ui.get('assigned_casting_export')
+    report=dict(line_library=lines['line_library'],lines=lines,cuda=probe,unit_tests=True,ui=ui,design_audio=True,clone_audio=True,transcription=speech['transcription'],emotion_audio=speech['emotion_audio'],speech=speech)
     (output/'validation.json').write_text(json.dumps(report,indent=2)+'\n');return report
 if __name__=='__main__':run(sys.argv[1])

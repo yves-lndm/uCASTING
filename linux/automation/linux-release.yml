@@ -82,5 +82,5 @@ jobs:
           printf '%s\n' "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
           trap 'rm -f "$RUNNER_TEMP/key.pem"' EXIT
           openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in dist/manifest.json -out dist/manifest.sig
-          gh release create "$TAG" --target "$SOURCE_SHA" --draft --title "uCASTING $VERSION" --notes 'uCASTING Ubuntu x86_64 — portage par Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex, co-auteur du portage Ubuntu. Projet amont mCASTING : Starbudweiser & Claude Code. Build qualifié : interface Qt, export, transcription Whisper et clonage expressif VoxCPM2 sur CUDA. Détails dans le manifeste signé.' dist/*.tar.gz dist/manifest.json dist/manifest.sig
+          gh release create "$TAG" --target "$SOURCE_SHA" --draft --title "uCASTING $VERSION" --notes 'uCASTING Ubuntu x86_64 — portage par Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex, co-auteur du portage Ubuntu. Projet amont mCASTING : Starbudweiser & Claude Code. Build qualifié : interface Qt et défilement stable, base de répliques/Inbox et export, transcription Whisper, Qwen et clonage expressif VoxCPM2 sur CUDA. Parité détaillée et écarts documentés dans linux/PARITY.md. Détails dans le manifeste signé.' dist/*.tar.gz dist/manifest.json dist/manifest.sig
           gh release edit "$TAG" --draft=false --latest

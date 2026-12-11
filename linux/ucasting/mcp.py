@@ -6,8 +6,17 @@ from .core import Store
 from . import __version__
 from .catalog import LANGUAGES
 from .engine import generate,transcribe
+from .lines import Lines
 
 SPECS={
+ 'list_line_sources':({},[]),
+ 'search_lines':({'text':'Prefix words, accents ignored','source':'Source id or title, comma separated','character':'Original speaker','lang':'ISO language','tags':'Comma-separated tags','min_duration':'Seconds inclusive','max_duration':'Seconds exclusive','limit':'Default 30 max 200'},[]),
+ 'get_line':({'id':'Line id'},['id']),
+ 'assign_line':({'project':'Project name or id','character':'Character name or id','id':'Line id','mode':'inspiration|original','text':'Adapted text for inspiration','emotion':'Delivery instruction'},['project','character','id']),
+ 'unassign_line':({'project':'Project name or id','character':'Character name or id','assigned_id':'Assignment id'},['project','character','assigned_id']),
+ 'process_inbox':({},[]),
+ 'set_project_languages':({'project':'Name or id','languages':'One or two comma-separated codes'},['project','languages']),
+ 'update_voice':({'voice_id':'Cloned voice id','name':'Name','character':'Original speaker','source_kind':'game|film|series|other','source':'Source title','gender':'man|woman|child|animal|creature','tags':'Comma separated tags'},['voice_id']),
  'list_projects':({},[]),
  'list_languages':({},[]),
  'create_project':({'name':'Project name','languages':'Comma-separated languages','lang':'Main language','folder':'Absolute target directory'},['name']),
@@ -16,7 +25,7 @@ SPECS={
  'export_project':({'project':'Name or id'},['project']),
  'add_characters':({'project':'Name or id','characters_json':'Array of {name,role,lines}'},['project','characters_json']),
  'list_characters':({'project':'Name or id'},['project']),
- 'search_voices':({'text':'Free text','gender':'man|woman|child|animal|creature','age':'Age','pitch':'Pitch','tone':'Tone','species':'Species','lang':'Ready sample language','cloned':'true|false','limit':'Default 20'},[]),
+ 'search_voices':({'text':'Free text','gender':'man|woman|child|animal|creature','age':'Age','pitch':'Pitch','tone':'Tone','species':'Species','lang':'Ready sample language','cloned':'true|false','source':'Source title','source_kind':'game|film|series|other','character':'Original character','tags':'Comma-separated','limit':'Default 20'},[]),
  'set_casting':({'project':'Name or id','character':'Name or id','voice_id':'Voice id','style':'Delivery instruction','delivery':'faithful|expressive','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['project','character','voice_id']),
  'unset_casting':({'project':'Name or id','character':'Name or id'},['project','character']),
  'preview_voice':({'voice_id':'Voice id','text':'Text','lang':'Language code','style':'Additional delivery instruction','expressive':'true applies emotion with VoxCPM2; false uses Qwen reference timbre','emotion':'neutral|happy|sad|angry|tired|whisper|excited'},['voice_id','text']),
@@ -29,6 +38,19 @@ def call(store,name,a):
     if name not in SPECS:raise ValueError('Unknown tool')
     for key in SPECS[name][1]:
         if key not in a:raise ValueError('Missing argument: '+key)
+    if name=='set_project_languages':return store.set_languages(a['project'],[x.strip() for x in a['languages'].split(',')])
+    if name=='update_voice':return store.update_voice(a['voice_id'],**{k:(v.split(',') if k=='tags' else v) for k,v in a.items() if k!='voice_id'})
+    if name in ('list_line_sources','search_lines','get_line','assign_line','unassign_line','process_inbox'):
+        lines=Lines(store)
+        if name=='list_line_sources':return [{**s,'top_speakers':lines.characters(s['id'])[:12]} for s in lines.sources()]
+        if name=='get_line':return lines.get(a['id'])
+        if name=='assign_line':return lines.assign(a['project'],a['character'],a['id'],a.get('mode','inspiration'),a.get('text',''),a.get('emotion',''))
+        if name=='unassign_line':lines.unassign(a['project'],a['character'],a['assigned_id']);return 'OK'
+        if name=='process_inbox':return lines.process_inbox()
+        sources=[]
+        for value in a.get('source','').split(','):
+            if value.strip():sources.append(next((s['id'] for s in lines.sources() if value.strip().casefold() in (s['id'].casefold(),s['title'].casefold())),value.strip()))
+        return lines.search(text=a.get('text',''),sources=sources,character=a.get('character',''),lang=a.get('lang',''),tags=list(filter(None,(t.strip() for t in a.get('tags','').split(',')))),min_duration=a.get('min_duration'),max_duration=a.get('max_duration'),limit=min(200,int(a.get('limit',30))))
     if name=='list_projects':return store.projects()
     if name=='list_languages':return LANGUAGES
     if name=='get_import_guide':return GUIDE
@@ -49,6 +71,8 @@ def call(store,name,a):
         for v in store.voices():
             if any(a.get(k) and a[k].casefold() not in str(v.get(k,'')).casefold() for k in ('gender','age','pitch','tone','species')):continue
             if a.get('text','').casefold() not in json.dumps(v,ensure_ascii=False).casefold():continue
+            if any(a.get(k) and a[k].casefold() not in str(v.get(k,'')).casefold() for k in ('source','source_kind','character')):continue
+            if any(t.strip() not in v.get('tags',[]) for t in a.get('tags','').split(',') if t.strip()):continue
             if a.get('lang') and a['lang'] not in v['samples']:continue
             if a.get('cloned')=='true' and not v.get('refAudio'):continue
             result.append(v)

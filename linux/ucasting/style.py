@@ -62,6 +62,10 @@ QCheckBox::indicator { width: 18px; height: 18px; background: #1a1e26; border: 1
 QCheckBox::indicator:checked { background: #2583f7; border-color: #78b1ff; }
 QProgressBar { background: #2c333f; border: none; border-radius: 3px; max-height: 4px; }
 QProgressBar::chunk { background: #4a98ff; border-radius: 3px; }
+QTableWidget { background: #1b1e25; alternate-background-color: #222630; color: #e7eaf2; border: 1px solid #343b49; border-radius: 12px; gridline-color: #303746; selection-background-color: #234575; selection-color: #edf5ff; }
+QTableWidget::item { padding: 9px; }
+QHeaderView::section { background: #262c37; color: #aab8cf; border: none; border-bottom: 1px solid #3c4658; padding: 12px; }
+QTableCornerButton::section { background: #262c37; border: none; }
 QSplitter::handle { background: transparent; width: 14px; }
 QToolTip { color: #ecf1fa; background: #303746; border: 1px solid #515e75; padding: 7px; }
 QMessageBox, QInputDialog, QFileDialog, QDialog { background: #222630; color: #edf2fb; }

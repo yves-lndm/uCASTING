@@ -40,6 +40,35 @@ class Store:
     def voices(self): return self.load('voices',recipes())
     def project(self, key): return find(self.projects(),key)
     def voice(self, key): return find(self.voices(),key)
+    def update_voice(self,key,**values):
+        allowed={'name','character','source_kind','source','gender','tags'}
+        if set(values)-allowed:raise ValueError('Champ de voix inconnu')
+        if 'name' in values and not values['name'].strip():raise ValueError('Nom de voix requis')
+        if values.get('source_kind','other') not in ('game','film','series','other'):raise ValueError('Type de source inconnu')
+        if values.get('gender','man') not in ('man','woman','child','animal','creature'):raise ValueError('Genre de voix inconnu')
+        if 'tags' in values and (not isinstance(values['tags'],list) or any(not isinstance(t,str) for t in values['tags'])):raise ValueError('Étiquettes invalides')
+        with self.lock():
+            voices=self.voices();voice=find(voices,key)
+            if not voice.get('refAudio'):raise ValueError('Seules les fiches des voix clonées sont modifiables')
+            voice.update(values);self.save('voices',voices);return voice
+    def remove_voice(self,key):
+        with self.lock():
+            voices=self.voices();voice=find(voices,key)
+            if not voice.get('refAudio'):raise ValueError('Les recettes de la bibliothèque sont conservées')
+            projects=self.projects()
+            if any(c.get('voiceID')==voice['id'] for p in projects for c in p['characters']):raise ValueError('Cette voix est attribuée : retirez ses attributions avant de la supprimer')
+            voices.remove(voice);self.save('voices',voices)
+    def remove_project(self,key):
+        with self.lock():
+            projects=self.projects();project=find(projects,key);projects.remove(project);self.save('projects',projects)
+    def set_languages(self,key,languages):
+        if not 1<=len(languages)<=2 or len(set(languages))!=len(languages) or any(l not in LANGUAGES for l in languages):raise ValueError('Une ou deux langues distinctes requises')
+        with self.lock():
+            projects=self.projects();p=find(projects,key)
+            for c in p['characters']:
+                c.setdefault('altLines',{})[p['lang']]=c.get('lines',[])
+                c['lines']=c['altLines'].get(languages[0],[])
+            p['lang']=languages[0];p['langs']=languages;self.save('projects',projects);return p
     def import_project(self, spec, name=None, dry_run=False, mode='merge'):
         if isinstance(spec,list): spec={'characters':spec}
         if spec.get('format', 'mcasting-project/1') != 'mcasting-project/1': raise ValueError('Format de projet inconnu')
@@ -47,7 +76,7 @@ class Store:
         if not isinstance(name,str) or not name.strip(): raise ValueError('Nom du projet requis')
         if mode not in ('merge','replace'): raise ValueError('Mode inconnu')
         languages = spec.get('languages') or [spec.get('lang','fr')]
-        if not isinstance(languages,list) or not 1<=len(languages)<=2 or any(l not in LANGUAGES for l in languages): raise ValueError('Choisir une ou deux langues Qwen valides')
+        if not isinstance(languages,list) or not 1<=len(languages)<=2 or len(set(languages))!=len(languages) or any(l not in LANGUAGES for l in languages): raise ValueError('Choisir une ou deux langues Qwen valides')
         folder = spec.get('folder')
         if folder and not Path(folder).is_absolute(): raise ValueError('Le dossier cible doit être absolu')
         with self.lock():
@@ -56,6 +85,10 @@ class Store:
             created = p is None
             if created:
                 p = dict(id=uid(),name=name,lang=languages[0],langs=languages,characters=[]); projects.append(p)
+            if p['lang']!=languages[0]:
+                for character in p['characters']:
+                    character.setdefault('altLines',{})[p['lang']]=character.get('lines',[])
+                    character['lines']=character['altLines'].get(languages[0],[])
             p['lang']=languages[0]; p['langs']=languages
             if folder: p['folder']=folder
             seen=set(); added=[]; updated=[]
@@ -72,7 +105,7 @@ class Store:
                 if c['id'] in seen: raise ValueError('Personnage en double dans cet import')
                 seen.add(c['id']); c['name']=it['name']
                 if key: c['key']=key
-                for src,dst in [('role','role'),('notes','notes'),('kind','kind'),('line_count','lineCount'),('current_voice','current')]:
+                for src,dst in [('role','role'),('notes','notes'),('kind','kind'),('line_count','lineCount'),('current_voice','current'),('assigned_lines','assigned'),('fx','fx')]:
                     if src in it: c[dst]=it[src]
                 if 'lines' in it:
                     lines=it['lines']
@@ -91,12 +124,17 @@ class Store:
         with self.lock():
             projects=self.projects(); p=find(projects,project); c=find(p['characters'],character)
             if 'voiceID' in values and values['voiceID']: self.voice(values['voiceID'])
-            if any(k not in ('name','role','lines','style','voiceID','notes','delivery','emotion') for k in values): raise ValueError('Champ non modifiable')
+            if any(k not in ('name','role','lines','style','voiceID','notes','delivery','emotion','fx','kind') for k in values): raise ValueError('Champ non modifiable')
             if values.get('delivery','faithful') not in ('faithful','expressive'):raise ValueError('Mode de génération invalide')
             if 'emotion' in values:
                 from .delivery import EMOTIONS
                 if values['emotion'] not in EMOTIONS:raise ValueError('Émotion inconnue')
-            c.update(values); self.save('projects',projects)
+            if 'fx' in values and values['fx']:
+                from .effects import PRESETS
+                if values['fx'] not in PRESETS:raise ValueError('Effet inconnu')
+            c.update(values)
+            if 'lines' in values and c.get('altLines') is not None:c['altLines'][p['lang']]=values['lines']
+            self.save('projects',projects)
             return c
     def remove_character(self, project, character):
         with self.lock():
@@ -107,7 +145,7 @@ class Store:
         chars=[]
         for c in p['characters']:
             it=dict(id=c.get('key',c['id']),name=c['name'],role=c['role'],lines=c.get('altLines') or c['lines'])
-            for a,b in [('notes','notes'),('kind','kind'),('lineCount','line_count'),('current','current_voice')]:
+            for a,b in [('notes','notes'),('kind','kind'),('lineCount','line_count'),('current','current_voice'),('assigned','assigned_lines'),('fx','fx')]:
                 if a in c: it[b]=c[a]
             if c.get('voiceID'): it['casting']=dict(voice_id=c['voiceID'],style=c.get('style',''),delivery=c.get('delivery','faithful'),emotion=c.get('emotion','neutral'))
             chars.append(it)
@@ -128,6 +166,9 @@ class Store:
             if v.get('refAudio'): e.update(ref_audio=str((self.audio/v['refAudio']).resolve()),ref_text=v.get('refText',''))
             if c.get('altLines'): e['lines_alt']=c['altLines']
             if c.get('assigned'): e['assigned_lines']=c['assigned']
+            if c.get('fx'):
+                from .effects import filter_for
+                e.update(fx=c['fx'],fx_ffmpeg=filter_for(c['fx']))
             if v['engine'].startswith('qwen3'): e['acting_model']='Qwen/Qwen3-TTS-12Hz-0.6B-Base'
             if c.get('delivery')=='expressive':
                 from .delivery import instruction

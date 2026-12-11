@@ -1,0 +1,92 @@
+{
+  "line_library": true,
+  "lines": {
+    "line_library": true,
+    "inbox_audio": true,
+    "mcp_search": true,
+    "assignment": true,
+    "casting_export": true,
+    "qwen_cuda": true,
+    "creature_fx": true,
+    "json_csv_export": true,
+    "reference_is_synthetic": true
+  },
+  "cuda": {
+    "torch": "2.10.0+cu128",
+    "cuda_runtime": "12.8",
+    "available": true,
+    "name": "NVIDIA GeForce RTX 5080",
+    "capability": [
+      12,
+      0
+    ],
+    "architectures": [
+      "sm_70",
+      "sm_75",
+      "sm_80",
+      "sm_86",
+      "sm_90",
+      "sm_100",
+      "sm_120"
+    ],
+    "kernel_ok": true
+  },
+  "unit_tests": true,
+  "ui": {
+    "toolkit": "Qt/PySide6",
+    "mapped": true,
+    "project": true,
+    "character": true,
+    "assignment": true,
+    "export": true,
+    "reimport": true,
+    "filter": true,
+    "favorites": true,
+    "seven_pages": true,
+    "line_library": true,
+    "inbox_import": true,
+    "line_assignment": true,
+    "assigned_casting_export": true,
+    "line_csv_export": true,
+    "generation_controls_visible_at_minimum_size": true,
+    "selection_scroll_stable": true,
+    "voice_order_stable": true,
+    "character_count": 40
+  },
+  "design_audio": true,
+  "clone_audio": true,
+  "transcription": true,
+  "emotion_audio": true,
+  "speech": {
+    "transcription": true,
+    "emotion_audio": true,
+    "asr": {
+      "text": "Bonjour, je suis Lucien. Bienvenue dans ce projet de voie.",
+      "language": "fr",
+      "device": "cuda:0",
+      "model": "openai/whisper-large-v3-turbo",
+      "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
+      "audio_seconds": 3.36,
+      "seconds": 2.332093312004872
+    },
+    "emotions": {
+      "happy": {
+        "sample_rate": 48000,
+        "seconds": 2.56,
+        "rms": 0.1201097305206048,
+        "recognized_text": "Nous devons partir maintenant, le train nous attend.",
+        "instruction": "Speak with a joyful, delighted and lively tone, with a bright smile in the voice."
+      },
+      "sad": {
+        "sample_rate": 48000,
+        "seconds": 3.2,
+        "rms": 0.08879903847523749,
+        "recognized_text": "Nous devons partir maintenant. Le train nous attend.",
+        "instruction": "Speak sadly and slowly, with a subdued, sorrowful tone."
+      }
+    },
+    "same_reference": true,
+    "same_seed": 42,
+    "reference_is_synthetic": true
+  }
+}

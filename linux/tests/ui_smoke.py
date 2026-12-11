@@ -28,9 +28,35 @@ def run():
         assert len(store.projects())==1 and len(store.projects()[0]['characters'])==1
         window.search.setText('Lucien');assert 0<len(window.filtered_voices())<600
         window.toggle_favorite(vid);assert vid in store.load('favorites',[])
-        for page in ['projects','casting','library','cloned','clone','models']:
+        # Import upstream-compatible Inbox audio through the real asynchronous Qt callback.
+        import wave,time
+        packet=window.line_store.inbox/'ui-test';packet.mkdir()
+        with wave.open(str(packet/'reference.wav'),'w') as f:f.setparams((1,2,24000,0,'NONE',''));f.writeframes(b'\0\0'*4800)
+        (packet/'manifest.json').write_text(json.dumps(dict(format='mcasting-inbox/1',kind='lines',source=dict(id='ui-test',title='Studio de test',kind='game'),lines=[dict(key='greeting',text='Écoutez notre nouvelle aventure.',character='Guide',lang='fr',duration=.2,tags=['greeting'],audio='reference.wav')])))
+        window.check_inbox()
+        deadline=time.monotonic()+15
+        while window.busy and time.monotonic()<deadline:application.processEvents();time.sleep(.02)
+        assert not window.busy and not window.error,window.error
+        window.navigate('lines');window.line_search.setText('ecout');window.refresh_lines();assert window.line_table.rowCount()==1
+        record=window.line_results[0]
+        with patch('ucasting.lines_ui.QDialog.exec',return_value=1):window.assign_line_dialog(record)
+        assert store.project(window.project_id)['characters'][0]['assigned'][0]['text']==record['text']
+        window.navigate('casting');window.refresh_assigned_lines();assert window.assigned_container.count()==1
+        window.export_casting();assert json.loads((Path(tmp)/'casting.json').read_text())['characters'][cid]['assigned_lines'][0]['source']=='Studio de test'
+        exported=Path(tmp)/'repliques.csv'
+        with patch('ucasting.lines_ui.QFileDialog.getSaveFileName',return_value=(str(exported),'')):window.export_lines()
+        assert exported.is_file() and 'Écoutez' in exported.read_text()
+        for page in ['projects' ,'casting','library','cloned','clone','lines','models']:
             window.navigate(page);application.processEvents();assert window.stack.currentWidget().isVisible()
         assert not window.error,window.error
-        result=dict(toolkit='Qt/PySide6',mapped=True,project=True,character=True,assignment=True,export=True,reimport=True,filter=True,favorites=True,six_pages=True,generation_controls_visible_at_minimum_size=True)
-        window.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete);return result
+        if os.environ.get('UCASTING_SCREENSHOTS'):
+            directory=Path(os.environ['UCASTING_SCREENSHOTS']);directory.mkdir(parents=True,exist_ok=True);window.resize(1680,1000)
+            for page in ['lines','casting']:
+                window.navigate(page)
+                if page=='casting':window.details_tabs.setCurrentIndex(1)
+                application.processEvents();window.grab().save(str(directory/('ucasting-'+page+'-new.png')))
+        result=dict(toolkit='Qt/PySide6',mapped=True,project=True,character=True,assignment=True,export=True,reimport=True,filter=True,favorites=True,seven_pages=True,line_library=True,inbox_import=True,line_assignment=True,assigned_casting_export=True,line_csv_export=True,generation_controls_visible_at_minimum_size=True)
+        window.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete)
+        from scroll_smoke import run as scroll_test
+        result.update(scroll_test());return result
 if __name__=='__main__':print(json.dumps(run(),indent=2))

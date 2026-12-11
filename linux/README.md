@@ -2,7 +2,7 @@
 
 Co-auteur du portage Ubuntu : **ChatGPT (OpenAI) — GPT-6, via Codex**, avec Yves. Projet amont : Starbudweiser & Claude Code (Anthropic).
 
-Version locale **2.9.0-linux.3**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
+Version locale **2.9.0-linux.4**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). Le dépôt Git conserve tout l’historique amont ; les distants sont `upstream` (officiel) et `origin` (fork public yves-lndm/uCASTING). Branche : `ubuntu/2.9.0`.
 
 ## Lancer sur Jupiter
 
@@ -36,16 +36,19 @@ L’onglet clonage accepte une référence locale, début/durée, langue et tran
 | VoiceDesign, génération locale et conservation du timbre par clonage Base | Testé sur la RTX 5080, PyTorch 2.10.0+cu128, capacité 12.0, vrai calcul CUDA |
 | Import, découpage et remplacement d’une référence vocale (v2.9.0), transcription automatique Whisper ou manuelle, clonage | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement |
 | Dix langues de Qwen | Disponibles ; français testé, autres langues non qualifiées acoustiquement |
-| MCP stdio | 14 outils de projet/casting et transcription ; noms et paramètres compatibles pour cette sélection |
-| Base de répliques/Inbox/mTALKIE, effets de créatures et SFX | Non portés |
+| MCP stdio | 22 outils de projet/casting, transcription et base de répliques ; noms et paramètres compatibles pour cette sélection |
+| Base de répliques SQLite/FTS5, Inbox `mcasting-inbox/1`, recherche, attribution, suppression et JSON/CSV | Portés ; tests de bout en bout avec audio synthétique, sans connexion réelle à mTALKIE |
+| Effets de créatures | 15 préréglages amont via leurs équivalents FFmpeg ; robot testé en audio, rendu différent des unités Apple pour certains effets |
+| Bibliothèque en lot, pause/reprise, classement des voix clonées, réglages des langues et notes | Portés ; tests de logique et parcours Qt |
 | Transcription automatique Whisper et émotions VoxCPM2 | Portés et testés sur CUDA ; référence synthétique française |
-| Import depuis URL, autres moteurs optionnels, base de répliques, cloud, comparaison A/B simultanée et quatre langues d’interface | Non portés ; interface française |
+| Import URL et écoute du découpage | Portés via yt-dlp et FFmpeg ; téléchargement HTTP audio et découpage réellement testés, sites vidéo externes non qualifiés |
+| Autres moteurs optionnels, SFX génératifs, cloud, analyse des personnages par LLM, comparaison de moteurs et quatre langues d’interface | Restent à porter/qualifier ; voir PARITY.md, interface française |
 
-Le serveur MCP se lance avec `/home/yves/.local/bin/ucasting-mcp`. Outils disponibles : `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `transcribe_audio`, `write_casting`. `import_project` accepte `project_json` ou `path`. Il n’est pas enregistré automatiquement dans un client externe.
+Le serveur MCP se lance avec `/home/yves/.local/bin/ucasting-mcp`. Outils disponibles : `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `transcribe_audio`, `write_casting`, `set_project_languages`, `update_voice`, `list_line_sources`, `search_lines`, `get_line`, `assign_line`, `unassign_line`, `process_inbox`. `import_project` accepte `project_json` ou `path`. Il n’est pas enregistré automatiquement dans un client externe.
 
 ## Reproduire l’installation
 
-Prérequis Ubuntu : Python 3, FFmpeg/ffplay, OpenSSL, Git, uv ; pilote NVIDIA fonctionnel pour CUDA. Le SoX externe est optionnel pour les parcours validés ; qwen-tts affiche un avertissement si son exécutable est absent. Aucun flash-attn n’est nécessaire : l’inférence utilise SDPA.
+Prérequis Ubuntu : Python 3, FFmpeg/ffplay, yt-dlp (liens web), OpenSSL, Git, uv ; pilote NVIDIA fonctionnel pour CUDA. Le SoX externe est optionnel pour les parcours validés ; qwen-tts affiche un avertissement si son exécutable est absent. Aucun flash-attn n’est nécessaire : l’inférence utilise SDPA.
 
 ```bash
 ./linux/scripts/install-engine.sh
@@ -110,3 +113,15 @@ Dans le casting ou la fiche de voix, sélectionner **Expressif · VoxCPM2**, cho
 Whisper utilise le moteur PyTorch déjà privé. VoxCPM2 dispose d’un venv séparé et versionné dans `.runtime/emotion-envs/<empreinte-du-verrou>` ; les anciens environnements sont conservés pour permettre un retour arrière. Les poids Whisper (MIT) et VoxCPM2 (Apache-2.0) sont épinglés dans models.json et ne sont pas redistribués.
 
 La qualification inclut la transcription française, deux rendus Joyeux/Triste d’une même phrase et d’une même référence avec la même graine, puis la reconnaissance du texte des deux rendus. Cela vérifie le routage des émotions, la production audio, la conservation du texte et la variation du rendu ; cela ne constitue pas une garantie subjective d’identité vocale ou d’interprétation pour chaque voix.
+
+## Répliques et correctif de défilement — linux.4
+
+**Répliques** : importer un JSON/CSV exporté par mCASTING ou le `manifest.json` d’un paquet `mcasting-inbox/1`. La boîte locale `~/.local/share/ucasting/Inbox/<paquet>/` est surveillée toutes les quatre secondes. Déposer les paquets sous un nom commençant par un point, puis les renommer une fois complets. Paquets invalides : `Inbox/failed/<paquet>/error.txt`. Les paquets de type `voice` rejoignent aussi la bibliothèque. Les chemins relatifs sont vérifiés, les liens et sorties de dossier refusés. Aucun audio provenant des captures n’est livré.
+
+La recherche combine préfixes sans accents, source, personnage, langue, durée et étiquettes. **Attribuer** choisit projet/personnage et texte original ou inspiration adaptée. La fiche du personnage affiche ces attributions : écouter l’original, dire le texte avec sa voix, retirer l’attribution. Les snapshots `assigned_lines` et leurs provenances sont conservés dans le projet et `casting.json`. Retirer une source ne casse pas ses attributions existantes. Les audios restent conservés dans `lines/` pour ces références et pour les retours arrière ; la suppression ne libère donc pas automatiquement tout leur espace disque.
+
+Les exports JSON/CSV portent sur tous les résultats du filtre, même au-delà de la page affichée. La base SQLite/FTS5 utilise le schéma amont ; la copie directe d’une base Mac et la réécriture de ses chemins audio n’ont pas été testées. Utiliser les paquets ou les exports JSON/CSV.
+
+Dans le casting, sélectionner un personnage ou une voix conserve la position des panneaux et l’ordre du catalogue. Un test Qt avec 40 personnages vérifie les ascenseurs de personnages, de voix et de fiche, y compris après un changement de focus.
+
+L’icône du lanceur est désormais une copie exacte de l’icône officielle MIT de mCASTING (micro blanc sur fond orange). Les mentions Starbudweiser restent dans LICENSE et THIRD_PARTY.md. Les données utilisateur restent séparées de chaque version installée.

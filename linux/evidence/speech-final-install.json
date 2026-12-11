@@ -1,0 +1,11 @@
+{
+  "version": "2.9.0-linux.3",
+  "signed_github_install": true,
+  "signature_verified": true,
+  "transcription_qualified": true,
+  "emotion_audio_qualified": true,
+  "mcp_tools": 14,
+  "archive_sha256": "933ddae959ecb7b05bbafa1e702d5bc4d028e461a14bae9f8c2f04ce7ab09f20",
+  "current": "releases/2.9.0-linux.3",
+  "previous": "releases/2.9.0-linux.2"
+}

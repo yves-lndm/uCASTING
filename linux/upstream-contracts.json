@@ -6,5 +6,9 @@
   "Sources/Core/Languages.swift": "e1edc50024df2d64344248894f9764e0d70ff5b2e71a63ceb1307e97f8c8b1d6",
   "Sources/Core/Engine.swift": "2877ba76bc6a2d4ad2aa9793090bac0f7e05d1742351a4483630c6a5a46c94dd",
   "Sources/MCP/main.swift": "3d9e6cb3507c81abd6bf5a7310c655559725b78732b1e4bcb1350ed8fe05fe21",
-  "Sources/Core/VoiceCloning.swift": "f2a777fd6b276239812b3b39cac91150750a95183442996c23dedff3c19e8657"
+  "Sources/Core/VoiceCloning.swift": "f2a777fd6b276239812b3b39cac91150750a95183442996c23dedff3c19e8657",
+  "Sources/Core/LinesStore.swift": "10336956756ee1ed373131d12a16a81fb2a61c703444d36f5f8beb2656fde70b",
+  "Sources/Core/InboxImporter.swift": "ff96d7c246373c5e27378889086011d1021af5081daf9ca4ce99859d16796970",
+  "Sources/Core/DialogueAnalyzer.swift": "2d9a290639da6066ee490ec13f2feb1e06b8d414bd8cbe8a03d5ddbbeec6dd91",
+  "Sources/Core/CreatureFX.swift": "454139267823dc477a6b2118be1709e68e859ebc279821dd2c2d078a35c31694"
 }

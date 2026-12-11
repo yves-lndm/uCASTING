@@ -1,4 +1,5 @@
 """uCASTING: native Qt desktop, shared project formats and local engine."""
+from contextlib import ExitStack
 import json
 import os
 import queue
@@ -11,23 +12,26 @@ from PySide6.QtCore import QUrl
 from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,
     QStackedWidget,QLineEdit,QPlainTextEdit,QComboBox,QTabWidget,QSplitter,QFileDialog,QInputDialog,
     QMessageBox,QCheckBox,QDoubleSpinBox,QProgressBar,QButtonGroup,QSizePolicy)
-from . import __version__, engine
+from . import __version__, engine, media
 from .catalog import LANGUAGES, sample_text
 from .core import Store,atomic_json
 from .style import STYLE
 from .delivery import EMOTIONS
-from .widgets import icon,label,badge,button,panel,row,scroll,clear,ClickCard,Waveform
+from .lines_ui import LinesUI
+from .project_ui import ProjectUI
+from .effects import PRESETS,render
+from .widgets import icon,label,badge,button,panel,row,scroll,clear,ClickCard,Waveform,preserve_scroll
 
 GENDERS={'man':'Homme','woman':'Femme','child':'Enfant','animal':'Animal','creature':'Créature'}
 TONES={'dry and deadpan':'Sèche, pince-sans-rire','warm and friendly':'Chaleureuse et amicale','gruff and tired':'Bourrue et fatiguée','cheerful and bright':'Joyeuse et lumineuse','calm and soothing':'Calme et apaisante','authoritative':'Autoritaire','mischievous':'Espiègle','melancholic':'Mélancolique','nervous and fast-talking':'Nerveuse et rapide','pompous and theatrical':'Théâtrale','custom':'Voix clonée'}
 AGES={'young':'Jeune','adult':'Adulte','mature':'Mature','senior':'Senior','kid':'Enfant','n/a':'Imaginaire'}
 
-class App(QMainWindow):
+class App(LinesUI,ProjectUI,QMainWindow):
     def __init__(self,store=None):
         super().__init__();self.store=store or Store();self.project_id=self.store.load('ui-state',{}).get('project');self.character_id=None;self.selected_voice=None
         self.audio=None;self.busy=False;self.jobs=queue.Queue();self.error=None;self.replacing=None;self.page='casting';self.limit=24
         self.favorites=set(self.store.load('favorites',[]));self.gender='';self.favorites_only=False;self.compact=False
-        self.setWindowTitle('uCASTING · Ubuntu');self.resize(1680,1000);self.setMinimumSize(1250,800)
+        self.setAcceptDrops(True);self.setWindowTitle('uCASTING · Ubuntu');self.resize(1680,1000);self.setMinimumSize(1250,800)
         self.setStyleSheet(STYLE)
         asset=Path(__file__).resolve().parents[2]/'assets/ucasting.png'
         if asset.exists():self.setWindowIcon(QIcon(str(asset)))
@@ -40,10 +44,11 @@ class App(QMainWindow):
         sidebar=QFrame();sidebar.setObjectName('Sidebar');sidebar.setFixedWidth(224);sl=QVBoxLayout(sidebar);sl.setContentsMargins(18,30,18,18);sl.setSpacing(7)
         sl.addWidget(label('VOTRE STUDIO VOCAL','Section'));sl.addSpacing(15)
         self.nav={}
-        for key,text,ico in [('projects','Projets','projects'),('casting','Casting','casting'),('library','Bibliothèque de voix','voices'),('cloned','Voix clonées','clone'),('clone','Cloner une voix','clone'),('models','Modèles et réglages','models')]:
+        for key,text,ico in [('projects','Projets','projects'),('casting','Casting','casting'),('library','Bibliothèque de voix','voices'),('cloned','Voix clonées','clone'),('clone','Cloner une voix','clone'),('lines','Répliques','voices'),('models','Modèles et réglages','models')]:
             b=button(text,lambda k=key:self.navigate(k),'nav',ico);b.setCheckable(True);sl.addWidget(b);self.nav[key]=b
         sl.addSpacing(30);sl.addWidget(label('PROJET ACTIF','Section'));self.project_combo=QComboBox();self.project_combo.setMinimumWidth(0);sl.addWidget(self.project_combo)
         self.project_combo.currentIndexChanged.connect(self.select_project)
+        sl.addWidget(button('Réglages du projet',self.guard(self.project_settings),'ghost'));sl.addWidget(button('Exporter le projet',self.guard(self.export_project_file),'ghost'));sl.addWidget(button('Supprimer le projet',self.guard(self.delete_project),'ghost'))
         sl.addSpacing(20);sl.addWidget(label('LANGUE D’ÉCOUTE','Section'));self.lang=QComboBox()
         for code,info in LANGUAGES.items():self.lang.addItem(code.upper()+'  ·  '+info['native'],code)
         self.lang.currentIndexChanged.connect(self.refresh_voices);sl.addWidget(self.lang);sl.addStretch()
@@ -55,7 +60,7 @@ class App(QMainWindow):
         self.folder_button=button('Dossier',self.guard(self.open_folder),'ghost','folder');hl.addWidget(self.folder_button)
         self.import_button=button('Importer',self.guard(self.import_file),'ghost','import');hl.addWidget(self.import_button);self.export_button=button('Écrire casting.json',self.guard(self.export_casting),'primary','export');hl.addWidget(self.export_button);wl.addWidget(heading)
         self.stack=QStackedWidget();wl.addWidget(self.stack,1)
-        self.build_casting();self.build_projects();self.build_clone();self.build_models()
+        self.build_casting();self.build_projects();self.build_clone();self.build_models();self.build_lines()
         foot,fl=row();self.status=label('Prêt. Tout reste sur cet ordinateur.','Small');fl.addWidget(self.status,1)
         self.progress=QProgressBar();self.progress.setRange(0,0);self.progress.setFixedWidth(150);self.progress.hide();fl.addWidget(self.progress);wl.addWidget(foot)
         self.timer=QTimer(self);self.timer.timeout.connect(self.poll);self.timer.start(100)
@@ -73,7 +78,7 @@ class App(QMainWindow):
         self.character_panel=QWidget();cl=QVBoxLayout(self.character_panel);cl.setContentsMargins(0,0,0,0);cl.setSpacing(12)
         cr,crl=row();crl.addWidget(label('PERSONNAGES','Section'));crl.addStretch();self.cast_count=badge('0 / 0');crl.addWidget(self.cast_count);cl.addWidget(cr)
         self.char_container=QWidget();self.char_layout=QVBoxLayout(self.char_container);self.char_layout.setContentsMargins(0,0,3,0);self.char_layout.setSpacing(9)
-        cl.addWidget(scroll(self.char_container),1);cl.addWidget(button('Ajouter un personnage',self.guard(self.add_character),'success','plus'))
+        self.char_scroll=scroll(self.char_container);cl.addWidget(self.char_scroll,1);cl.addWidget(button('Ajouter un personnage',self.guard(self.add_character),'success','plus'))
         self.character_panel.setMinimumWidth(245);self.character_panel.setMaximumWidth(330);self.cast_layout.addWidget(self.character_panel,3)
         self.detail_panel=QWidget();dl=QVBoxLayout(self.detail_panel);dl.setContentsMargins(0,0,0,0);dl.setSpacing(12)
         dl.addWidget(label('DIRECTION VOCALE','Section'));self.details_tabs=QTabWidget();dl.addWidget(self.details_tabs,1)
@@ -89,8 +94,10 @@ class App(QMainWindow):
         self.voice_hint=label('Choisissez une voix dans la bibliothèque.','Muted',True);dt.addWidget(self.voice_hint);dt.addStretch()
         dt.addWidget(button('Retirer la voix du personnage',self.guard(self.unassign),'ghost'))
         self.details_tabs.addTab(scroll(detail),'Choisir une voix')
-        form,ff=panel();ff.addWidget(label('FICHE DU PERSONNAGE','Section'));self.name=QLineEdit();self.role=QLineEdit();self.lines=QPlainTextEdit();self.lines.setMinimumHeight(160)
-        for title,field in [('Nom',self.name),('Rôle',self.role),('Répliques · une par ligne',self.lines)]:ff.addWidget(label(title,'Muted'));ff.addWidget(field)
+        form,ff=panel();ff.addWidget(label('FICHE DU PERSONNAGE','Section'));self.name=QLineEdit();self.role=QLineEdit();self.lines=QPlainTextEdit();self.lines.setMinimumHeight(100);self.notes=QPlainTextEdit();self.notes.setMaximumHeight(100);self.fx=QComboBox();self.fx.addItem('Aucun effet',None)
+        for key,values in PRESETS.items():self.fx.addItem(values[0],key)
+        for title,field in [('Nom',self.name),('Rôle',self.role),('Répliques · une par ligne',self.lines),('Notes',self.notes),('Effet créature / animal',self.fx)]:ff.addWidget(label(title,'Muted'));ff.addWidget(field)
+        self.build_assigned_lines(ff)
         ff.addWidget(button('Enregistrer',self.guard(self.save_character),'primary','check'));ff.addWidget(button('Supprimer ce personnage',self.guard(self.remove_character),'ghost','trash'));ff.addStretch();self.details_tabs.addTab(scroll(form),'Fiche')
         self.detail_panel.setMinimumWidth(300);self.detail_panel.setMaximumWidth(410);self.cast_layout.addWidget(self.detail_panel,4)
         self.library_panel=QWidget();vl=QVBoxLayout(self.library_panel);vl.setContentsMargins(0,0,0,0);vl.setSpacing(12)
@@ -105,7 +112,14 @@ class App(QMainWindow):
         self.pitch=QComboBox();self.pitch.addItem('Toutes les hauteurs','')
         for k,v in [('low','Grave'),('medium','Médium'),('high','Aiguë')]:self.pitch.addItem(v,k)
         self.pitch.currentIndexChanged.connect(self.refresh_voices);frl.addWidget(self.pitch,1)
-        self.favorite_filter=button('☆ Favoris',self.toggle_favorites_filter,'chip');self.favorite_filter.setCheckable(True);frl.addWidget(self.favorite_filter);self.compact_button=button('Vue compacte',self.toggle_compact,'chip');self.compact_button.setCheckable(True);frl.addWidget(self.compact_button);fs.addWidget(fr);vl.addWidget(filters)
+        self.usage=QComboBox();self.usage.addItem('Toute utilisation','');self.usage.addItem('Utilisées','used');self.usage.addItem('Jamais utilisées','unused');self.usage.currentIndexChanged.connect(self.refresh_voices);frl.addWidget(self.usage,1)
+        self.favorite_filter=button('☆ Favoris',self.toggle_favorites_filter,'chip');self.favorite_filter.setCheckable(True);frl.addWidget(self.favorite_filter);self.compact_button=button('Vue compacte',self.toggle_compact,'chip');self.compact_button.setCheckable(True);frl.addWidget(self.compact_button);# Two columns keep every filter reachable at the minimum desktop width.
+        for control in (self.age,self.pitch,self.usage,self.favorite_filter,self.compact_button):frl.removeWidget(control)
+        grid=QGridLayout();grid.setSpacing(7)
+        for i,control in enumerate((self.age,self.pitch,self.usage,self.favorite_filter,self.compact_button)):
+            control.setMinimumWidth(0);control.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed);grid.addWidget(control,i//2,i%2)
+        fs.addLayout(grid)
+        extra,el=row();self.source_filter=QLineEdit();self.source_filter.setPlaceholderText('Source, personnage ou étiquette de voix clonée…');self.source_filter.textChanged.connect(self.refresh_voices);el.addWidget(self.source_filter,1);self.batch_button=button('Générer la bibliothèque',self.guard(self.generate_library_batch),'ghost','voices');el.addWidget(self.batch_button);self.batch_stop=button('Pause',self.pause_library_batch,'ghost');self.batch_stop.hide();el.addWidget(self.batch_stop);fs.addWidget(extra);vl.addWidget(filters)
         self.voice_container=QWidget();self.voice_grid=QGridLayout(self.voice_container);self.voice_grid.setContentsMargins(0,0,4,0);self.voice_grid.setSpacing(12);self.voice_grid.setAlignment(Qt.AlignTop)
         self.voice_scroll=scroll(self.voice_container);vl.addWidget(self.voice_scroll,1);self.more=button('Afficher davantage de voix',self.show_more,'ghost');vl.addWidget(self.more)
         self.cast_layout.addWidget(self.library_panel,6)
@@ -117,6 +131,7 @@ class App(QMainWindow):
         self.library_mode,self.library_emotion,self.library_hint=self.delivery_controls(pl,self.library_style)
         pl.addWidget(button('Générer l’essai',self.guard(self.generate_library),'primary','play'))
         pl.addWidget(button('Choisir pour le personnage',self.guard(lambda:self.assign()),'success','check'))
+        self.edit_voice_button=button('Modifier la fiche',self.guard(self.edit_voice_profile),'ghost');pl.addWidget(self.edit_voice_button);self.delete_voice_button=button('Supprimer la voix',self.guard(self.delete_voice_profile),'ghost','trash');pl.addWidget(self.delete_voice_button)
         self.replace_button=button('Remplacer la référence',self.guard(self.prepare_replacement),'ghost','import');pl.addWidget(self.replace_button);pl.addStretch()
         self.profile_panel=scroll(profile);self.profile_panel.setMinimumWidth(280);self.profile_panel.setMaximumWidth(360);self.cast_layout.addWidget(self.profile_panel,3)
         self.stack.addWidget(self.cast_page)
@@ -142,10 +157,12 @@ class App(QMainWindow):
         layout.addWidget(label('Une référence, un timbre. Tout le traitement reste sur votre ordinateur.','Muted'))
         source,sl=panel();sl.addWidget(label('01   SOURCE AUDIO','Section'))
         self.clone_file=QLineEdit();self.clone_file.setPlaceholderText('Choisissez un fichier WAV, MP3 ou M4A…');line,ll=row();ll.addWidget(self.clone_file,1);ll.addWidget(button('Parcourir',self.choose_audio,'primary','folder'));sl.addWidget(line)
+        url,ul=row();self.clone_url=QLineEdit();self.clone_url.setPlaceholderText('Ou collez un lien web audio / vidéo…');ul.addWidget(self.clone_url,1);ul.addWidget(button('Importer le lien',self.guard(self.import_audio_url),'ghost','import'));sl.addWidget(url)
+        sl.addWidget(label('Glissez aussi un fichier audio ou un lien dans cette fenêtre.','Small'))
         sl.addWidget(label('Utilisez une voix dont vous possédez les droits.','Small'));layout.addWidget(source)
         middle,ml=row(16);clip,cl=panel();cl.addWidget(label('02   EXTRAIT DE RÉFÉRENCE','Section'))
         self.start=QDoubleSpinBox();self.start.setRange(0,86400);self.start.setSuffix(' s');self.seconds=QDoubleSpinBox();self.seconds.setRange(1,30);self.seconds.setValue(20);self.seconds.setSuffix(' s')
-        controls=QGridLayout();controls.addWidget(label('Début','Muted'),0,0);controls.addWidget(label('Durée','Muted'),0,1);controls.addWidget(self.start,1,0);controls.addWidget(self.seconds,1,1);cl.addLayout(controls)
+        controls=QGridLayout();controls.addWidget(label('Début','Muted'),0,0);controls.addWidget(label('Durée','Muted'),0,1);controls.addWidget(self.start,1,0);controls.addWidget(self.seconds,1,1);cl.addLayout(controls);cl.addWidget(button('Écouter l’extrait',self.guard(self.listen_excerpt),'ghost','play'))
         cl.addWidget(label('Transcription exacte de cet extrait','Muted'));self.transcript=QPlainTextEdit();self.transcript.setPlaceholderText('Recopiez les mots réellement prononcés dans l’extrait.');self.transcript.setMinimumHeight(160);cl.addWidget(self.transcript)
         asr_row,ar=row();self.asr_language=QComboBox();self.asr_language.addItem('Détecter la langue',None)
         for code,info in LANGUAGES.items():self.asr_language.addItem(info['native'],code)
@@ -166,21 +183,22 @@ class App(QMainWindow):
     def navigate(self,page):
         self.page=page
         for k,b in self.nav.items():b.setChecked(k==page)
-        self.character_panel.setVisible(page=='casting');self.detail_panel.setVisible(page=='casting');self.profile_panel.setVisible(page in ('library','cloned'))
+        self.batch_button.setVisible(page=='library');self.character_panel.setVisible(page=='casting');self.detail_panel.setVisible(page=='casting');self.profile_panel.setVisible(page in ('library','cloned'))
         if page in ('casting','library','cloned'):self.stack.setCurrentWidget(self.cast_page);self.refresh_voices()
-        else:self.stack.setCurrentWidget({'projects':self.projects_page,'clone':self.clone_page,'models':self.models_page}[page])
+        else:self.stack.setCurrentWidget({'projects':self.projects_page,'clone':self.clone_page,'models':self.models_page,'lines':self.lines_page}[page])
         if page=='projects':self.refresh_project_cards()
         if page=='clone':self.refresh_clones()
         if page=='models':self.refresh_models()
+        if page=='lines':self.reload_line_sources()
         self.update_heading();
         if self.selected_voice:self.update_voice_profile(self.store.voice(self.selected_voice))
         self.cast_layout.invalidate();self.cast_layout.activate();QTimer.singleShot(0,self.adapt_cards)
     def update_heading(self):
         p=self.store.project(self.project_id) if self.project_id else None
-        self.title.setText(p['name'] if self.page=='casting' and p else {'projects':'Vos projets','casting':'Votre casting','library':'Bibliothèque de voix','cloned':'Voix clonées','clone':'Cloner une voix','models':'Modèles et réglages'}[self.page])
+        self.title.setText(p['name'] if self.page=='casting' and p else {'projects':'Vos projets','casting':'Votre casting','library':'Bibliothèque de voix','cloned':'Voix clonées','clone':'Cloner une voix','models':'Modèles et réglages','lines':'Répliques'}[self.page])
         if self.page=='casting' and p:
             count=sum(bool(c.get('voiceID')) for c in p['characters']);self.subtitle.setText(f'{len(p["characters"])} personnages  ·  {count} voix attribuées  ·  '+', '.join(l.upper() for l in p['langs']))
-        else:self.subtitle.setText({'projects':'De la première réplique au casting final.','casting':'Créez un projet pour commencer à distribuer les voix.','library':'Écoutez, comparez et trouvez le bon timbre.','cloned':'Vos références vocales, prêtes à retrouver leur rôle.','clone':'Préparez une référence pour créer ou retrouver une voix.','models':'Votre atelier vocal, entièrement local.'}[self.page])
+        else:self.subtitle.setText({'projects':'De la première réplique au casting final.','casting':'Créez un projet pour commencer à distribuer les voix.','library':'Écoutez, comparez et trouvez le bon timbre.','cloned':'Vos références vocales, prêtes à retrouver leur rôle.','clone':'Préparez une référence pour créer ou retrouver une voix.','models':'Votre atelier vocal, entièrement local.','lines':'Retrouvez, écoutez et attribuez vos répliques.'}[self.page])
         self.folder_button.setVisible(self.page in ('projects','casting'));self.export_button.setVisible(self.page=='casting');self.import_button.setVisible(self.page in ('projects','casting'))
     def refresh_projects(self):
         projects=self.store.projects();self.project_combo.blockSignals(True);self.project_combo.clear()
@@ -189,7 +207,7 @@ class App(QMainWindow):
         if projects:self.project_combo.setCurrentIndex(index)
         self.project_combo.blockSignals(False)
         if projects:self.select_project(index)
-        else:self.refresh_characters()
+        else:self.project_id=None;self.character_id=None;self.refresh_characters();self.refresh_assigned_lines()
         self.refresh_project_cards()
     def select_project(self,index=0):
         key=self.project_combo.itemData(index)
@@ -209,6 +227,15 @@ class App(QMainWindow):
     def open_project(self,key):
         self.project_combo.setCurrentIndex(self.project_combo.findData(key));self.navigate('casting')
     def refresh_characters(self):
+        p=self.store.project(self.project_id) if self.project_id else None
+        signature=[(c['id'],c['name'],c['role'],c.get('voiceID')) for c in p['characters']] if p else []
+        if getattr(self,'_character_signature',None)==signature:
+            for key,card in self._character_cards.items():
+                card.setProperty('selected',key==self.character_id);card.style().unpolish(card);card.style().polish(card)
+            return
+        self._character_signature=signature;self._character_cards={}
+        with preserve_scroll(self.char_scroll):self.rebuild_characters()
+    def rebuild_characters(self):
         clear(self.char_layout);p=self.store.project(self.project_id) if self.project_id else None;voices={v['id']:v for v in self.store.voices()}
         if p:
             count=sum(bool(c.get('voiceID')) for c in p['characters']);self.cast_count.setText(f'{count} / {len(p["characters"])}')
@@ -216,13 +243,18 @@ class App(QMainWindow):
                 card=ClickCard(lambda key=c['id']:self.select_character(key),'Character',c['id']==self.character_id);layout=QVBoxLayout(card);layout.setContentsMargins(13,14,13,14);layout.setSpacing(9)
                 line,ll=row(11);avatar=label(c['name'][:1].upper(),'Avatar');avatar.setFixedSize(38,38);avatar.setAlignment(Qt.AlignCenter);ll.addWidget(avatar)
                 text=QWidget();tx=QVBoxLayout(text);tx.setContentsMargins(0,0,0,0);tx.setSpacing(5);tx.addWidget(label(c['name'],'Name',True));role=c['role'];tx.addWidget(label((role[:65]+'…') if len(role)>65 else role,'Small',True));ll.addWidget(text,1);layout.addWidget(line)
-                v=voices.get(c.get('voiceID'));layout.addWidget(badge(v['name'] if v else 'À distribuer','green' if v else 'amber'));self.char_layout.addWidget(card)
+                v=voices.get(c.get('voiceID'));layout.addWidget(badge(v['name'] if v else 'À distribuer','green' if v else 'amber'));self.char_layout.addWidget(card);self._character_cards[c['id']]=card
         self.char_layout.addStretch()
     def select_character(self,key):
+        with ExitStack() as stack:
+            for area in (self.char_scroll,self.voice_scroll,self.details_tabs.currentWidget()):stack.enter_context(preserve_scroll(area))
+            self.load_character(key)
+    def load_character(self,key):
         self.character_id=key
+        self.refresh_assigned_lines()
         if not key:return
         c=next(c for c in self.store.project(self.project_id)['characters'] if c['id']==key)
-        self.name.setText(c['name']);self.role.setText(c['role']);self.style.setText(c.get('style',''));self.delivery_mode.setCurrentIndex(max(0,self.delivery_mode.findData(c.get('delivery','faithful'))));self.emotion.setCurrentIndex(max(0,self.emotion.findData(c.get('emotion','neutral'))));self.lines.setPlainText('\n'.join(c['lines']))
+        self.notes.setPlainText(c.get('notes',''));self.fx.setCurrentIndex(max(0,self.fx.findData(c.get('fx'))));self.name.setText(c['name']);self.role.setText(c['role']);self.style.setText(c.get('style',''));self.delivery_mode.setCurrentIndex(max(0,self.delivery_mode.findData(c.get('delivery','faithful'))));self.emotion.setCurrentIndex(max(0,self.emotion.findData(c.get('emotion','neutral'))));self.lines.setPlainText('\n'.join(c['lines']))
         self.character_title.setText(c['name']);self.character_role.setText(c['role']);self.selected_voice=c.get('voiceID')
         if c['lines']:self.text.setPlainText(c['lines'][0])
         v=self.store.voice(c['voiceID']) if c.get('voiceID') else None
@@ -239,8 +271,11 @@ class App(QMainWindow):
         with self.store.lock():self.store.save('favorites',sorted(self.favorites))
         self.refresh_voices()
     def filtered_voices(self):
-        query=self.search.text().casefold();result=[]
+        query=self.search.text().casefold();result=[];used={c.get('voiceID') for p in self.store.projects() for c in p['characters']};metadata=self.source_filter.text().casefold()
         for v in self.store.voices():
+            if self.usage.currentData()=='used' and v['id'] not in used:continue
+            if self.usage.currentData()=='unused' and v['id'] in used:continue
+            if metadata and metadata not in ' '.join([v.get('source',''),v.get('character',''),' '.join(v.get('tags',[]))]).casefold():continue
             if self.page=='cloned' and not v.get('refAudio'):continue
             if self.gender=='clones' and not v.get('refAudio'):continue
             if self.gender not in ('','clones') and v['gender']!=self.gender:continue
@@ -250,11 +285,13 @@ class App(QMainWindow):
             haystack=json.dumps(v,ensure_ascii=False)+' '+GENDERS.get(v['gender'],'')+' '+TONES.get(v['tone'],'')
             if query not in haystack.casefold():continue
             result.append(v)
-        # The cast voice and ready samples stay easy to find, preserving catalog order otherwise.
-        result.sort(key=lambda v:(v['id']!=self.selected_voice,not bool(v['samples'].get(self.lang.currentData()))))
+        # Keep catalogue order stable when selecting a voice or character.
+        result.sort(key=lambda v:not bool(v['samples'].get(self.lang.currentData())))
         return result
     def refresh_voices(self,*_):
         if not hasattr(self,'voice_grid'):return
+        with preserve_scroll(self.voice_scroll):self.rebuild_voices()
+    def rebuild_voices(self):
         clear(self.voice_grid);voices=self.filtered_voices();self.voice_count.setText(f'{len(voices)} voix · {len(self.favorites)} favoris')
         assigned=None
         if self.project_id and self.character_id:
@@ -286,9 +323,21 @@ class App(QMainWindow):
         self.selected_voice=key;v=self.store.voice(key);self.voice_hint.setText(v['name']+' · '+TONES.get(v['tone'],v['tone']));self.update_voice_profile(v);self.refresh_voices()
     def update_voice_profile(self,v):
         self.profile_name.setText(v['name']);self.profile_info.setText(GENDERS.get(v['gender'],v['gender'])+' · '+TONES.get(v['tone'],v['tone'])+'\nÉchantillons : '+(' · '.join(l.upper() for l in v['samples']) or 'à générer'))
-        self.profile_recipe.setPlainText(v.get('refText') or v['recipe']);self.replace_button.setVisible(bool(v.get('refAudio')))
+        self.profile_recipe.setPlainText(v.get('refText') or v['recipe']);self.replace_button.setVisible(bool(v.get('refAudio')));self.edit_voice_button.setVisible(bool(v.get('refAudio')));self.delete_voice_button.setVisible(bool(v.get('refAudio')))
+        if v.get('source') or v.get('character'):self.profile_info.setText(self.profile_info.text()+'\n'+v.get('source','')+' · '+v.get('character',''))
     def generate_library(self):
         self.generate_audio(self.library_text.toPlainText(),self.library_mode,self.library_emotion,self.library_style)
+    def generate_library_batch(self):
+        if self.busy:raise ValueError('Attendez la fin de l’opération audio en cours.')
+        languages=self.store.project(self.project_id)['langs'] if self.project_id else [self.lang.currentData()]
+        if QMessageBox.question(self,'Générer la bibliothèque','Créer les extraits manquants des 600 recettes en '+', '.join(languages)+' ? Ce calcul peut durer plusieurs heures. Vous pouvez le mettre en pause et le reprendre.')!=QMessageBox.Yes:return
+        self.batch_event=threading.Event();self.batch_progress=(0,0);self.batch_running=True;self.batch_stop.show()
+        def progress(done,total):self.batch_progress=(done,total)
+        def done(result):
+            self.batch_running=False;self.batch_stop.hide();self.refresh_voices();self.status.setText(f'{result["completed"]} nouveaux extraits créés.'+(' Bibliothèque en pause ; relancez pour reprendre.' if result['paused'] else ' Bibliothèque prête.'))
+        self.work(lambda:engine.generate_catalog(self.store,languages,self.batch_event,progress),done,'Préparation de la bibliothèque…')
+    def pause_library_batch(self):
+        if hasattr(self,'batch_event'):self.batch_event.set()
     def new_project(self):
         name,ok=QInputDialog.getText(self,'Nouveau projet','Nom du projet')
         if not ok or not name.strip():return
@@ -296,15 +345,21 @@ class App(QMainWindow):
         if not folder:return
         self.project_id=self.store.import_project(dict(name=name,folder=folder,lang=self.lang.currentData(),characters=[]))['project'];self.character_id=None;self.refresh_projects();self.navigate('casting')
     def import_file(self):
-        path,_=QFileDialog.getOpenFileName(self,'Importer un projet','','Projet JSON (*.json)')
+        path,_=QFileDialog.getOpenFileName(self,'Importer un projet ou des dialogues','','Projets et dialogues (*.json *.csv *.tsv *.txt)')
         if not path:return
-        spec=json.loads(Path(path).read_text());name=None
-        if isinstance(spec,list):name,ok=QInputDialog.getText(self,'Importer','Nom du projet')
+        file=Path(path);name=None
+        if file.suffix.lower()=='.json':spec=json.loads(file.read_text())
+        else:
+            from .dialogues import convert
+            spec=convert(file.read_text(),file.suffix,self.lang.currentData(),file.stem)
+        if isinstance(spec,list) or not spec.get('name'):
+            name,ok=QInputDialog.getText(self,'Importer','Nom du projet')
+            if not ok or not name.strip():return
         self.project_id=self.store.import_project(spec,name=name)['project'];self.character_id=None;self.refresh_projects();self.navigate('casting');self.status.setText('Projet importé. Les attributions existantes sont conservées.')
     def export_casting(self):
         if not self.project_id:raise ValueError('Créez un projet pour exporter le casting.')
         if self.character_id:
-            self.store.edit_character(self.project_id,self.character_id,**self.delivery_values(self.delivery_mode,self.emotion,self.style))
+            self.store.edit_character(self.project_id,self.character_id,fx=self.fx.currentData(),**self.delivery_values(self.delivery_mode,self.emotion,self.style))
         self.status.setText('Casting exporté : '+self.store.write_casting(self.project_id))
     def open_folder(self):
         if not self.project_id:return
@@ -319,7 +374,7 @@ class App(QMainWindow):
     def save_character(self):
         if not self.character_id:raise ValueError('Choisissez un personnage.')
         if not self.name.text().strip():raise ValueError('Le personnage doit avoir un nom.')
-        self.store.edit_character(self.project_id,self.character_id,name=self.name.text(),role=self.role.text(),lines=self.lines.toPlainText().strip().splitlines(),**self.delivery_values(self.delivery_mode,self.emotion,self.style));self.select_character(self.character_id);self.status.setText('Fiche du personnage enregistrée.')
+        self.store.edit_character(self.project_id,self.character_id,name=self.name.text(),role=self.role.text(),lines=self.lines.toPlainText().strip().splitlines(),notes=self.notes.toPlainText(),fx=self.fx.currentData(),**self.delivery_values(self.delivery_mode,self.emotion,self.style));self.select_character(self.character_id);self.status.setText('Fiche du personnage enregistrée.')
     def remove_character(self):
         if not self.character_id:return
         if QMessageBox.question(self,'Supprimer le personnage','Supprimer ce personnage du casting ?')!=QMessageBox.Yes:return
@@ -339,10 +394,13 @@ class App(QMainWindow):
             except Exception as e:self.jobs.put((done,None,e))
         threading.Thread(target=run,daemon=True).start()
     def poll(self):
+        if getattr(self,'batch_running',False):
+            done,total=getattr(self,'batch_progress',(0,0));self.status.setText(f'Bibliothèque : {done} / {total} nouveaux extraits. La pause prend effet après le calcul en cours.')
         try:done,value,error=self.jobs.get_nowait()
         except queue.Empty:return
         self.busy=False;self.compute.setText('●  Calcul disponible');self.progress.hide();self.generate_button.setEnabled(True);self.transcribe_button.setEnabled(True)
-        if error:self.fail(error)
+        if error:
+            self.batch_running=False;self.batch_stop.hide();self.fail(error)
         else:done(value)
     def ready_audio(self,path):self.audio=path;self.refresh_voices();self.play()
     def preview_voice(self,key):
@@ -361,7 +419,8 @@ class App(QMainWindow):
         if not self.selected_voice:raise ValueError('Choisissez une voix dans la bibliothèque.')
         key=self.selected_voice;text=text.strip();lang=self.lang.currentData();expressive=mode.currentData()=='expressive';mood=emotion.currentData();direction=style.text()
         if not text:raise ValueError('Écrivez une réplique à générer.')
-        self.work(lambda:engine.generate(self.store,key,text,lang,style=direction,expressive=expressive,emotion=mood),self.ready_audio)
+        fx=self.fx.currentData() if self.page=='casting' else None
+        self.work(lambda:render(self.store,engine.generate(self.store,key,text,lang,style=direction,expressive=expressive,emotion=mood),fx),self.ready_audio)
     def play(self):
         if not self.audio:raise ValueError('Aucun audio n’a encore été généré.')
         if hasattr(self,'player') and self.player.poll() is None:self.player.terminate()
@@ -369,6 +428,22 @@ class App(QMainWindow):
     def choose_audio(self):
         path,_=QFileDialog.getOpenFileName(self,'Choisir une référence audio','','Audio (*.wav *.mp3 *.m4a *.flac *.ogg);;Tous les fichiers (*)')
         if path:self.clone_file.setText(path)
+    def import_audio_url(self):
+        url=self.clone_url.text()
+        def done(path):self.clone_file.setText(path);self.status.setText('Audio importé localement. Choisissez l’extrait à utiliser.')
+        self.work(lambda:media.download(self.store,url),done,'Import du média depuis le lien web…')
+    def listen_excerpt(self):
+        file,start,seconds=self.clone_file.text(),self.start.value(),self.seconds.value()
+        self.work(lambda:media.clip(self.store,file,start,seconds),self.ready_audio,'Préparation de l’extrait à écouter…')
+    def dragEnterEvent(self,event):
+        if self.page=='clone' and (event.mimeData().hasUrls() or event.mimeData().hasText()):event.acceptProposedAction()
+    def dropEvent(self,event):
+        urls=event.mimeData().urls()
+        if urls:
+            if urls[0].isLocalFile():self.clone_file.setText(urls[0].toLocalFile())
+            else:self.clone_url.setText(urls[0].toString())
+        else:self.clone_url.setText(event.mimeData().text().strip())
+        event.acceptProposedAction()
     def transcribe_excerpt(self):
         file=self.clone_file.text();start=self.start.value();seconds=self.seconds.value();language=self.asr_language.currentData()
         if not file:raise ValueError('Choisissez d’abord le fichier audio.')
@@ -409,11 +484,15 @@ class App(QMainWindow):
                 if actual_lang not in LANGUAGES:raise ValueError('Langue reconnue non disponible pour le clonage fidèle : '+actual_lang)
             return engine.replace_clone(self.store,replace,file,transcript,actual_lang,start,seconds) if replace else engine.import_clone(self.store,file,name,transcript,actual_lang,start,seconds)
         self.work(prepare,done,'Préparation locale de la référence et transcription si nécessaire…')
+    def manage_model(self,key,remove=False):
+        if remove and QMessageBox.question(self,'Supprimer le modèle','Supprimer uniquement les poids privés de ce modèle ? Ils pourront être téléchargés à nouveau. Les voix et projets seront conservés.')!=QMessageBox.Yes:return
+        def done(_):self.refresh_models();self.status.setText('Modèle retiré.' if remove else 'Modèle téléchargé et vérifié.')
+        self.work(lambda:engine.remove_model(self.store,key) if remove else engine.download_model(self.store,key),done,'Suppression du modèle privé…' if remove else 'Téléchargement du modèle dans le cache privé…')
     def refresh_models(self):
         clear(self.model_cards);runtime=Path(os.environ.get('UCASTING_RUNTIME',engine.ROOT/'.runtime'))
         for key,title,desc in [('design','Qwen3-TTS 1.7B · VoiceDesign','Crée une voix à partir de sa description. Les extraits sont ensuite réutilisés.'),('base','Qwen3-TTS 0.6B · Base','Clonage vocal et répliques avec le timbre de votre référence.'),('asr','Whisper large-v3-turbo','Transcription automatique locale, avec détection de langue.'),('expressive','VoxCPM2 · Interprétation expressive','Émotions et consignes de jeu avec votre référence vocale ; timbre susceptible de varier légèrement.')]:
-            model=engine.MODELS[key];cache=runtime/'huggingface/hub'/('models--'+model['repo'].replace('/','--'));installed=bool(list(cache.glob('snapshots/*/model.safetensors')))
-            card,layout=panel();head,hl=row();hl.addWidget(label(title,'Name'),1);hl.addWidget(badge('● Installé' if installed else 'Au premier usage','green' if installed else 'amber'));layout.addWidget(head);layout.addWidget(label(desc,'Muted',True));layout.addWidget(label(model['license']+' · '+model['repo'],'Small'));self.model_cards.addWidget(card)
+            model=engine.MODELS[key];state=engine.model_status(key);installed=state['installed']
+            card,layout=panel();head,hl=row();hl.addWidget(label(title,'Name'),1);hl.addWidget(badge('● Installé' if installed else 'Au premier usage','green' if installed else 'amber'));layout.addWidget(head);layout.addWidget(label(desc,'Muted',True));layout.addWidget(label(model['license']+' · '+model['repo']+f' · {state["bytes"]/1e9:.2f} Go sur disque','Small'));actions,al=row();al.addStretch();al.addWidget(button('Vérifier / télécharger',self.guard(lambda k=key:self.manage_model(k,False)),'ghost','import'));remove=button('Supprimer',self.guard(lambda k=key:self.manage_model(k,True)),'ghost','trash');remove.setEnabled(bool(state['bytes']));al.addWidget(remove);layout.addWidget(actions);self.model_cards.addWidget(card)
         self.model_cards.addWidget(label('L’inférence utilise le moteur privé mCASTING. Aucun environnement Python tiers n’est modifié.','Small',True))
     def resizeEvent(self,event):
         super().resizeEvent(event)

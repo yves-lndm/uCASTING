@@ -132,3 +132,41 @@ def replace_clone(store, voice_id, file, transcript, lang='fr', start=0, seconds
                     path.with_suffix('').unlink(missing_ok=True);path.unlink()
             except (OSError,ValueError):pass
         return v
+
+def model_status(key):
+    model=MODELS[key];cache=Path(runtime_env()['HF_HUB_CACHE'])/('models--'+model['repo'].replace('/','--'));snapshot=cache/'snapshots'/model['revision']
+    weights=list(snapshot.glob('*.safetensors')) if snapshot.exists() else []
+    complete=bool(weights) and all(p.is_file() for p in weights)
+    for index in snapshot.glob('*.safetensors.index.json'):
+        complete=complete and all((snapshot/name).is_file() for name in set(json.loads(index.read_text()).get('weight_map',{}).values()))
+    size=sum(p.stat().st_size for p in (cache/'blobs').glob('*') if p.is_file()) if cache.exists() else 0
+    return dict(installed=complete,bytes=size,cache=str(cache),revision=model['revision'])
+
+def download_model(store,key):
+    model=MODELS[key]
+    with store.lock('compute'):
+        subprocess.run([str(python()),'-c','from huggingface_hub import snapshot_download; import sys; snapshot_download(sys.argv[1],revision=sys.argv[2])',model['repo'],model['revision']],env=runtime_env(),check=True,capture_output=True,timeout=3600)
+    if not model_status(key)['installed']:raise ValueError('Téléchargement incomplet : '+model['repo'])
+    return key
+
+def remove_model(store,key):
+    import shutil
+    status=model_status(key);cache=Path(status['cache']);root=Path(runtime_env()['HF_HUB_CACHE']).resolve()
+    if cache.is_symlink() or cache.resolve().parent!=root:raise ValueError('Cache de modèle non privé ; suppression refusée')
+    with store.lock('compute'):
+        if cache.exists():shutil.rmtree(cache)
+    return key
+
+def generate_catalog(store,languages,stop=None,progress=None,voice_ids=None):
+    """Resume missing catalogue samples; pause only between complete generations."""
+    if any(lang not in LANGUAGES for lang in languages):raise ValueError('Langue de bibliothèque inconnue')
+    voices=[v for v in store.voices() if not v.get('custom') and (voice_ids is None or v['id'] in voice_ids)]
+    tasks=[(v['id'],lang) for v in voices for lang in languages if not (v['samples'].get(lang) and (store.audio/v['samples'][lang]).is_file())];completed=0
+    for key,lang in tasks:
+        if stop and stop.is_set():break
+        voice=store.voice(key);path=generate(store,key,sample_text(voice,lang),lang)
+        with store.lock():
+            current=store.voices();v=next(v for v in current if v['id']==key);v['samples'][lang]=str(Path(path).relative_to(store.audio));store.save('voices',current)
+        completed+=1
+        if progress:progress(completed,len(tasks))
+    return dict(completed=completed,total=len(tasks),paused=completed<len(tasks))

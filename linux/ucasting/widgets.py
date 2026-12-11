@@ -71,3 +71,19 @@ class Waveform(QWidget):
         p.setPen(QPen(QColor('#7e9dc9'),3,Qt.SolidLine,Qt.RoundCap))
         for i in range(n):
             value=self.peaks[int(i*len(self.peaks)/n)]/maxpeak;h=max(2,value*(self.height()-6)/2);x=int(i*step+step/2);p.drawLine(x,int(mid-h),x,int(mid+h))
+
+# Rebuilding a panel deletes focused buttons. Qt otherwise focuses the next
+# descendant and QScrollArea scrolls it into view, often at the end of the list.
+from contextlib import contextmanager
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication
+@contextmanager
+def preserve_scroll(area):
+    bar=area.verticalScrollBar();position=bar.value();revision=getattr(area,'_scroll_revision',0)+1;area._scroll_revision=revision
+    focus=QApplication.focusWidget()
+    if focus and area.widget().isAncestorOf(focus):area.viewport().setFocus(Qt.OtherFocusReason)
+    try:yield
+    finally:
+        def restore():
+            if getattr(area,'_scroll_revision',None)==revision:bar.setValue(min(position,bar.maximum()))
+        restore();QTimer.singleShot(0,restore)
