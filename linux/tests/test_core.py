@@ -2,9 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from mcasting.core import Store, atomic_json
-from mcasting.catalog import recipes
-from mcasting.mcp import handle
+from ucasting.core import Store, atomic_json
+from ucasting.catalog import recipes
+from ucasting.mcp import handle
 
 class CastingTests(unittest.TestCase):
     def setUp(self):

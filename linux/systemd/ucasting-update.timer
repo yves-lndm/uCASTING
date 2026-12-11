@@ -1,5 +1,5 @@
 [Unit]
-Description=Check tested mCASTING Linux releases daily
+Description=Check tested uCASTING Ubuntu releases daily
 [Timer]
 OnCalendar=daily
 RandomizedDelaySec=1h

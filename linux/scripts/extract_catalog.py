@@ -17,4 +17,4 @@ out['languages'] = {code: {'native': native, 'english': english, 'samples': [s1,
     for code, native, english, s1, s2 in re.findall(
         r'"(\w+)": \.init\(native: "([^"]*)", english: "([^"]*)", samples: \[\s*"([^"]*)",\s*"([^"]*)"\]\)', langs)}
 assert len(out['ages']) == 4 and len(out['languages']) >= 10
-(root / 'linux/mcasting/catalog_data.json').write_text(json.dumps(out, ensure_ascii=False, indent=2)+'\n')
+(root / 'linux/ucasting/catalog_data.json').write_text(json.dumps(out, ensure_ascii=False, indent=2)+'\n')

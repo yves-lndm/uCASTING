@@ -23,7 +23,7 @@ def atomic_json(path, value):
 
 class Store:
     def __init__(self, home=None):
-        self.home = Path(home or os.environ.get('MCASTING_DATA', Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'mcasting-linux')).expanduser().resolve()
+        self.home = Path(home or os.environ.get('UCASTING_DATA', Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'ucasting')).expanduser().resolve()
         self.home.mkdir(parents=True, exist_ok=True)
         self.audio = self.home/'audio'; self.audio.mkdir(exist_ok=True)
     @contextmanager

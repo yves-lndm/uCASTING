@@ -18,3 +18,5 @@ Sources :
 - https://huggingface.co/Qwen/Qwen3-TTS-Tokenizer-12Hz
 
 Avant toute future redistribution de poids, de voix ou de ressources supplémentaires, compléter cet audit et inclure leurs mentions et licences propres. Le workflow actuel distribue seulement le code Linux et l’icône sous MIT.
+
+- Interface native Qt/PySide6 6.12.1 : distributions Qt for Python sous LGPLv3/GPLv3 ou licence commerciale selon les composants. Les widgets utilisés sont chargés dynamiquement depuis le venv privé ; les roues et les bibliothèques Qt ne sont pas redistribuées dans l’archive applicative. Leurs fichiers de licence sont conservés dans le venv. Versions verrouillées dans ui-requirements.lock. Source : https://doc.qt.io/qtforpython-6/licenses.html

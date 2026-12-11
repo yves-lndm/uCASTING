@@ -3,8 +3,8 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
-from mcasting.core import Store,atomic_json
-from mcasting.engine import import_clone,replace_clone
+from ucasting.core import Store,atomic_json
+from ucasting.engine import import_clone,replace_clone
 class ReplaceReference(unittest.TestCase):
     def test_reference_replacement_preserves_identity_details_casting(self):
         with tempfile.TemporaryDirectory() as tmp:

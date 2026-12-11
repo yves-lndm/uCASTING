@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--prefix',default=str(Path.home()/'.local/share/mcasting-linux'));p.add_argument('--runtime',default=str(ROOT/'.runtime'));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--prefix',default=str(Path.home()/'.local/share/ucasting'));p.add_argument('--runtime',default=str(ROOT/'.runtime'));a=p.parse_args()
     spec=importlib.util.spec_from_file_location('builder',ROOT/'linux/scripts/build.py');builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
     prefix=Path(a.prefix).resolve(); app=prefix/'app';app.mkdir(parents=True,exist_ok=True)
     archive,manifest=builder.build(ROOT/'dist');version=manifest['version'];target=app/'releases'/version
@@ -26,12 +26,20 @@ def main():
     temporary=app/'.current.new';temporary.symlink_to(Path('releases')/version);temporary.replace(current)
     runtime=Path(a.runtime).resolve()
     bindir=Path.home()/'.local/bin';bindir.mkdir(parents=True,exist_ok=True)
-    launcher=bindir/'mcasting';launcher.write_text('#!/bin/sh\nexport MCASTING_RUNTIME='+shlex.quote(str(runtime))+'\nexec '+shlex.quote(str(current/'linux/mcasting-launch'))+' "$@"\n');launcher.chmod(0o755)
-    mcp=bindir/'mcasting-mcp';mcp.write_text('#!/bin/sh\nexport MCASTING_RUNTIME='+shlex.quote(str(runtime))+'\nexec '+shlex.quote(str(current/'linux/mcasting-mcp'))+' "$@"\n');mcp.chmod(0o755)
+    for name, entry, legacy in [('ucasting','ucasting-launch','mcasting-launch'),('ucasting-mcp','ucasting-mcp','mcasting-mcp')]:
+        launcher=bindir/name
+        script='#!/bin/sh\nexport UCASTING_RUNTIME='+shlex.quote(str(runtime))+'\nexport UCASTING_DATA='+shlex.quote(str(prefix))+'\nexport MCASTING_RUNTIME="$UCASTING_RUNTIME"\nexport MCASTING_DATA="$UCASTING_DATA"\n'
+        script+='if [ -x '+shlex.quote(str(current/'linux'/entry))+' ]; then exec '+shlex.quote(str(current/'linux'/entry))+' "$@"; fi\n'
+        script+='exec '+shlex.quote(str(current/'linux'/legacy))+' "$@"\n'
+        launcher.write_text(script);launcher.chmod(0o755)
+    launcher=bindir/'ucasting'
+    # Compatibility aliases contain no data and keep existing local MCP registrations valid.
+    for old,new in [('mcasting','ucasting'),('mcasting-mcp','ucasting-mcp')]:
+        alias=bindir/old;alias.write_text('#!/bin/sh\nexec '+shlex.quote(str(bindir/new))+' "$@"\n');alias.chmod(0o755)
     apps=Path.home()/'.local/share/applications';apps.mkdir(parents=True,exist_ok=True)
-    (apps/'mcasting-linux.desktop').write_text('[Desktop Entry]\nType=Application\nName=mCASTING Ubuntu\nComment=Casting vocal local\nExec="'+str(launcher)+'"\nIcon='+str(current/'assets/icon-1024.png')+'\nTerminal=false\nCategories=AudioVideo;Audio;\nStartupNotify=true\n')
-    config=Path.home()/'.config/mcasting-linux';config.mkdir(parents=True,exist_ok=True)
+    (apps/'ucasting.desktop').write_text('[Desktop Entry]\nType=Application\nName=uCASTING\nComment=Casting vocal local\nExec="'+str(launcher)+'"\nIcon='+str(current/'assets/ucasting.png')+'\nTerminal=false\nCategories=AudioVideo;Audio;\nStartupNotify=true\n')
+    config=Path.home()/'.config/ucasting';config.mkdir(parents=True,exist_ok=True)
     if not (config/'update.json').exists():
         (config/'update.json').write_text(json.dumps(dict(enabled=False,repository=None,public_key=str(config/'release-public.pem'),install_root=str(app)),indent=2)+'\n')
-    print(json.dumps(dict(launcher=str(launcher),application=str(current),runtime=str(runtime),updates='disabled_pending_approval'),indent=2))
+    print(json.dumps(dict(launcher=str(launcher),application=str(current),runtime=str(runtime),updates='configured_separately_after_signed_release_verification'),indent=2))
 if __name__=='__main__':main()

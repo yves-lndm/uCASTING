@@ -1,0 +1,84 @@
+# mCASTING only. No pull_request or pull_request_target trigger is permitted.
+# Configure a dedicated trusted runner (labels below), environment linux-release
+# and its ED25519 RELEASE_SIGNING_KEY secret.
+name: Validate and publish Ubuntu release
+on:
+  schedule:
+    - cron: '21 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ucasting-linux-release
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: github.repository == 'yves-lndm/uCASTING'
+    runs-on: [self-hosted, Linux, X64, ucasting-cuda]
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect stable release
+        id: detect
+        run: |
+          python3 linux/scripts/check-upstream.py > "$RUNNER_TEMP/ucasting-latest.json"
+          echo "tag=$(python3 -c 'import json,os;print(json.load(open(os.environ["RUNNER_TEMP"]+"/ucasting-latest.json"))["latest"])')" >> "$GITHUB_OUTPUT"
+          echo "changed=$(python3 -c 'import json,os;print(str(json.load(open(os.environ["RUNNER_TEMP"]+"/ucasting-latest.json"))["update_available"]).lower())')" >> "$GITHUB_OUTPUT"
+      - name: Apply upstream changes without ignoring conflicts
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          TAG: ${{ steps.detect.outputs.tag }}
+        run: linux/scripts/rebase-upstream.sh "$TAG"
+      - name: Install isolated pinned engine
+        run: |
+          linux/scripts/install-engine.sh
+          linux/scripts/install-ui.sh
+      - name: Qualify real CUDA, speech, UI and export
+        run: |
+          python3 linux/scripts/audit-publication.py
+          python3 -m compileall -q linux
+          python3 linux/tests/verify_pipeline.py
+          xvfb-run -s "-screen 0 1680x1000x24 -extension GLX" -a python3 linux/scripts/gpu-smoke.py qualification
+          PYTHONPATH=linux python3 linux/tests/verify_update.py
+      - name: Package tested version
+        id: version
+        run: |
+          python3 linux/scripts/build.py --validated-report qualification/validation.json
+          echo "version=$(python3 -c 'import json;print(json.load(open("dist/manifest.json"))["version"])')" >> "$GITHUB_OUTPUT"
+          cp -f upstream-review.diff dist/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qualified-linux
+          path: dist/
+  publish:
+    needs: qualify
+    runs-on: ubuntu-latest
+    environment: linux-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: qualified-linux
+          path: dist/
+      - name: Sign qualified manifest and publish only a new stable Linux release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.qualify.outputs.version }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          TAG="linux-$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          test -n "$RELEASE_SIGNING_KEY"
+          umask 077
+          printf '%s\n' "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          trap 'rm -f "$RUNNER_TEMP/key.pem"' EXIT
+          openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in dist/manifest.json -out dist/manifest.sig
+          gh release create "$TAG" --draft --title "uCASTING $VERSION" --notes 'uCASTING Ubuntu x86_64 — portage par Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex, co-auteur du portage Ubuntu. Projet amont mCASTING : Starbudweiser & Claude Code. Build qualifié : interface Qt, export, synthèse et clonage CUDA. Détails dans le manifeste signé.' dist/*.tar.gz dist/manifest.json dist/manifest.sig
+          gh release edit "$TAG" --draft=false --latest

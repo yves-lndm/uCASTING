@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export PYTHONPATH="$ROOT/linux"
+RUNTIME=${UCASTING_RUNTIME:-$ROOT/.runtime}
+if [ ! -x "$RUNTIME/ui-venv/bin/python" ]; then
+  echo "Interface Qt absente. Exécuter : $ROOT/linux/scripts/install-ui.sh" >&2
+  exit 1
+fi
+exec "$RUNTIME/ui-venv/bin/python" -m ucasting.ui "$@"

@@ -1,0 +1,13 @@
+[Unit]
+Description=Isolated GitHub runner for uCASTING only
+After=network-online.target
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/yves/Projets/uCASTING/linux/scripts/run-runner-sandbox.py
+Restart=on-failure
+RestartSec=20
+TimeoutStopSec=30
+KillMode=control-group
+UMask=0077
+[Install]
+WantedBy=default.target

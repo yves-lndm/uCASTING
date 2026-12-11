@@ -2,4 +2,4 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 export PYTHONPATH="$ROOT/linux"
-exec /usr/bin/python3 -m mcasting.ui "$@"
+exec /usr/bin/python3 -m ucasting.mcp "$@"

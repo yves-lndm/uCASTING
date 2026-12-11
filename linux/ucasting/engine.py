@@ -14,17 +14,17 @@ MODELS = json.loads((ROOT/'linux/models.json').read_text())
 
 def runtime_env():
     env=os.environ.copy()
-    runtime=Path(env.get('MCASTING_RUNTIME',ROOT/'.runtime'))
+    runtime=Path(env.get('UCASTING_RUNTIME',ROOT/'.runtime'))
     # Never inherit another application's Python modules or Hugging Face cache.
     env.pop('PYTHONPATH',None); env.pop('PYTHONHOME',None)
     for key in ('VIRTUAL_ENV','CONDA_PREFIX','TRANSFORMERS_CACHE','HUGGINGFACE_HUB_CACHE'):
         env.pop(key,None)
     env['HF_HOME']=str(runtime/'huggingface'); env['HF_HUB_CACHE']=str(runtime/'huggingface/hub'); env['TOKENIZERS_PARALLELISM']='false'
-    env['OMP_NUM_THREADS']='4'; env['MCASTING_RUNTIME']=str(runtime)
+    env['OMP_NUM_THREADS']='4'; env['UCASTING_RUNTIME']=str(runtime)
     return env
 
 def python():
-    return Path(os.environ.get('MCASTING_RUNTIME',ROOT/'.runtime'))/'venv/bin/python'
+    return Path(os.environ.get('UCASTING_RUNTIME',ROOT/'.runtime'))/'venv/bin/python'
 
 def generate(store, voice_id, text, lang='fr', style='', device='auto'):
     if lang not in LANGUAGES or not text.strip(): raise ValueError('Texte et langue valides requis')
@@ -63,7 +63,7 @@ def _run(request):
     fd,path=tempfile.mkstemp(suffix='.json')
     try:
         with os.fdopen(fd,'w') as f: json.dump(request,f)
-        result=subprocess.run([str(python()),str(ROOT/'linux/mcasting/worker.py'),path],env=runtime_env(),capture_output=True,text=True,timeout=1800)
+        result=subprocess.run([str(python()),str(ROOT/'linux/ucasting/worker.py'),path],env=runtime_env(),capture_output=True,text=True,timeout=1800)
         if result.returncode: raise RuntimeError(result.stderr[-4000:] or result.stdout[-4000:])
     finally: os.unlink(path)
 

@@ -27,7 +27,7 @@ def install(root,manifest_path,signature,archive,key):
         fcntl.flock(lock,fcntl.LOCK_EX)
         subprocess.run(['openssl','pkeyutl','-verify','-pubin','-inkey',str(key),'-rawin','-in',str(manifest_path),'-sigfile',str(signature)],check=True,capture_output=True)
         m=json.loads(Path(manifest_path).read_text()); version=m['version']; incoming=version_key(version)
-        if m.get('schema')!='mcasting-linux-update/1' or m.get('platform')!='linux-x86_64':raise ValueError('Wrong manifest format/platform')
+        if m.get('schema')!='ucasting-linux-update/1' or m.get('platform')!='linux-x86_64':raise ValueError('Wrong manifest format/platform')
         report=m.get('validation',{})
         if not all(report.get(k) for k in ('unit_tests','ui','design_audio','clone_audio')) or not report.get('cuda',{}).get('kernel_ok'):raise ValueError('Unvalidated release')
         current=root/'current'; releases=root/'releases'; releases.mkdir(exist_ok=True)
@@ -44,13 +44,20 @@ def install(root,manifest_path,signature,archive,key):
                     path=Path(member.name)
                     if path.is_absolute() or '..' in path.parts or not (member.isfile() or member.isdir()):raise ValueError('Unsafe archive')
                 tar.extractall(stage,filter='data')
-            if not (stage/'linux/mcasting-launch').is_file():raise ValueError('Missing launcher')
+            if not (stage/'linux/ucasting-launch').is_file():raise ValueError('Missing launcher')
             # Run shipped behavioral tests before changing the active version.
             env=os.environ.copy(); env['PYTHONPATH']=str(stage/'linux')
             subprocess.run(['/usr/bin/python3','-m','compileall','-q',str(stage/'linux')],env=env,check=True,capture_output=True,timeout=120)
             subprocess.run(['/usr/bin/python3','-m','unittest','discover','-s',str(stage/'linux/tests'),'-p','test_*.py'],env=env,check=True,capture_output=True,timeout=120)
             if hashlib.sha256((stage/'linux/requirements.lock').read_bytes()).hexdigest()!=m['runtime_lock_sha256']:raise ValueError('Runtime lock hash mismatch')
             if current.exists() and (stage/'linux/requirements.lock').read_bytes()!=(current/'linux/requirements.lock').read_bytes():raise ValueError('Runtime dependencies changed: isolated runtime upgrade and local qualification required before activation')
+            if (stage/'linux/ui-requirements.lock').exists():
+                if current.exists() and (current/'linux/ui-requirements.lock').exists() and (stage/'linux/ui-requirements.lock').read_bytes()!=(current/'linux/ui-requirements.lock').read_bytes():raise ValueError('UI dependencies changed: prepare and qualify a private UI environment first')
+                runtime=os.environ.get('UCASTING_RUNTIME')
+                if runtime:
+                    ui_python=Path(runtime)/'ui-venv/bin/python'
+                    env['QT_QPA_PLATFORM']='offscreen';env['UCASTING_TEST']='1';env['UCASTING_RUNTIME']=runtime
+                    subprocess.run([str(ui_python),str(stage/'linux/tests/ui_smoke.py')],env=env,check=True,capture_output=True,timeout=120)
             (stage/'installed.json').write_text(json.dumps(m,indent=2)+'\n')
             shutil.move(stage,final)
         if current.exists():pointer(root,'previous',os.readlink(current))

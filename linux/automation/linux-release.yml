@@ -1,4 +1,4 @@
-# PREPARED ONLY. Install under .github/workflows after owner/visibility approval.
+# mCASTING only. No pull_request or pull_request_target trigger is permitted.
 # Configure a dedicated trusted runner (labels below), environment linux-release
 # and its ED25519 RELEASE_SIGNING_KEY secret.
 name: Validate and publish Ubuntu release
@@ -9,11 +9,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mcasting-linux-release
+  group: ucasting-linux-release
   cancel-in-progress: false
 jobs:
   qualify:
-    runs-on: [self-hosted, Linux, X64, mcasting-cuda]
+    if: github.repository == 'yves-lndm/uCASTING'
+    runs-on: [self-hosted, Linux, X64, ucasting-cuda]
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -24,21 +25,24 @@ jobs:
       - name: Detect stable release
         id: detect
         run: |
-          python3 linux/scripts/check-upstream.py > "$RUNNER_TEMP/mcasting-latest.json"
-          echo "tag=$(python3 -c 'import json,os;print(json.load(open(os.environ["RUNNER_TEMP"]+"/mcasting-latest.json"))["latest"])')" >> "$GITHUB_OUTPUT"
-          echo "changed=$(python3 -c 'import json;print(str(json.load(open("latest.json"))["update_available"]).lower())')" >> "$GITHUB_OUTPUT"
+          python3 linux/scripts/check-upstream.py > "$RUNNER_TEMP/ucasting-latest.json"
+          echo "tag=$(python3 -c 'import json,os;print(json.load(open(os.environ["RUNNER_TEMP"]+"/ucasting-latest.json"))["latest"])')" >> "$GITHUB_OUTPUT"
+          echo "changed=$(python3 -c 'import json,os;print(str(json.load(open(os.environ["RUNNER_TEMP"]+"/ucasting-latest.json"))["update_available"]).lower())')" >> "$GITHUB_OUTPUT"
       - name: Apply upstream changes without ignoring conflicts
         if: steps.detect.outputs.changed == 'true'
         env:
           TAG: ${{ steps.detect.outputs.tag }}
         run: linux/scripts/rebase-upstream.sh "$TAG"
       - name: Install isolated pinned engine
-        run: linux/scripts/install-engine.sh
+        run: |
+          linux/scripts/install-engine.sh
+          linux/scripts/install-ui.sh
       - name: Qualify real CUDA, speech, UI and export
         run: |
+          python3 linux/scripts/audit-publication.py
           python3 -m compileall -q linux
           python3 linux/tests/verify_pipeline.py
-          xvfb-run -a python3 linux/scripts/gpu-smoke.py qualification
+          xvfb-run -s "-screen 0 1680x1000x24 -extension GLX" -a python3 linux/scripts/gpu-smoke.py qualification
           PYTHONPATH=linux python3 linux/tests/verify_update.py
       - name: Package tested version
         id: version
@@ -76,5 +80,5 @@ jobs:
           printf '%s\n' "$RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
           trap 'rm -f "$RUNNER_TEMP/key.pem"' EXIT
           openssl pkeyutl -sign -inkey "$RUNNER_TEMP/key.pem" -rawin -in dist/manifest.json -out dist/manifest.sig
-          gh release create "$TAG" --draft --title "mCASTING Ubuntu $VERSION" --notes 'Validated Ubuntu x86_64 build: core, desktop UI, CUDA synthesis and cloning. See signed manifest for qualification.' dist/*.tar.gz dist/manifest.json dist/manifest.sig
+          gh release create "$TAG" --draft --title "uCASTING $VERSION" --notes 'uCASTING Ubuntu x86_64 — portage par Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex, co-auteur du portage Ubuntu. Projet amont mCASTING : Starbudweiser & Claude Code. Build qualifié : interface Qt, export, synthèse et clonage CUDA. Détails dans le manifeste signé.' dist/*.tar.gz dist/manifest.json dist/manifest.sig
           gh release edit "$TAG" --draft=false --latest

@@ -1,0 +1,6 @@
+pyside6==6.12.1
+pyside6-addons==6.12.1
+pyside6-essentials==6.12.1
+pyside6-pdf==6.12.1.140
+pyside6-webengine==6.12.1.140
+shiboken6==6.12.1
