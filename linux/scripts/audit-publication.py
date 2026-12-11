@@ -10,7 +10,7 @@ def run():
     assert Path(git('rev-parse','--show-toplevel').decode().strip()).resolve()==ROOT
     allowed_dirs={'Resources','Sources','assets','docs','maquettes','linux','.github'}
     allowed_files={'ARCHITECTURE.md','ETAT.md','Icon\r','LICENSE','README.md','build_app.sh','release.sh','.gitignore'}
-    upstream=json.loads((ROOT/'linux/upstream.json').read_text())['tag']
+    upstream=json.loads((ROOT/'linux/upstream.json').read_text())['commit']
     files=[f.decode() for f in git('ls-files','-z').split(b'\0') if f]
     forbidden=[];sensitive=[]
     patterns=[rb'gh[pousr]_[A-Za-z0-9]{20,}',rb'github_pat_[A-Za-z0-9_]{20,}',rb'AKIA[0-9A-Z]{16}',rb'hf_[A-Za-z0-9]{25,}',rb'-----BEGIN (?:OPENSSH |RSA |EC |ENCRYPTED )?PRIVATE KEY-----']
