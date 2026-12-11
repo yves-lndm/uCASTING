@@ -27,22 +27,22 @@ L’onglet clonage accepte une référence locale, début/durée, langue et tran
 
 ## Fonctionnalités
 
-| Fonction | État |
-| --- | --- |
-| Projets, personnages, rôles, répliques, suppression de personnage | Porté |
-| Import `mcasting-project/1`, identifiants stables, fusion sans effacer le casting, dry-run MCP | Porté |
-| Répliques multilingues, export du projet et `mcasting/1` | Porté ; structure comparée au code amont, pas de test dans une application macOS |
-| 600 recettes amont, filtres, favoris, extraits et écoute | Porté ; cartes et formes d’onde réelles, générations à la demande |
-| VoiceDesign, génération locale et conservation du timbre par clonage Base | Testé sur la RTX 5080, PyTorch 2.10.0+cu128, capacité 12.0, vrai calcul CUDA |
-| Import, découpage et remplacement d’une référence vocale (v2.9.0), transcription automatique Whisper ou manuelle, clonage | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement |
-| Dix langues de Qwen | Disponibles ; français testé, autres langues non qualifiées acoustiquement |
-| MCP stdio | 22 outils de projet/casting, transcription et base de répliques ; noms et paramètres compatibles pour cette sélection |
-| Base de répliques SQLite/FTS5, Inbox `mcasting-inbox/1`, recherche, attribution, suppression et JSON/CSV | Portés ; tests de bout en bout avec audio synthétique, sans connexion réelle à mTALKIE |
-| Effets de créatures | 15 préréglages amont via leurs équivalents FFmpeg ; robot testé en audio, rendu différent des unités Apple pour certains effets |
-| Bibliothèque en lot, pause/reprise, classement des voix clonées, réglages des langues et notes | Portés ; tests de logique et parcours Qt |
-| Transcription automatique Whisper et émotions VoxCPM2 | Portés et testés sur CUDA ; référence synthétique française |
-| Import URL et écoute du découpage | Portés via yt-dlp et FFmpeg ; téléchargement HTTP audio et découpage réellement testés, sites vidéo externes non qualifiés |
-| Autres moteurs optionnels, SFX génératifs, cloud, analyse des personnages par LLM, comparaison de moteurs et quatre langues d’interface | Restent à porter/qualifier ; voir PARITY.md, interface française |
+| Fonction                                                                                                                                | État                                                                                                                            |
+| :-------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| Projets, personnages, rôles, répliques, suppression de personnage                                                                       | Porté                                                                                                                           |
+| Import `mcasting-project/1`, identifiants stables, fusion sans effacer le casting, dry-run MCP                                          | Porté                                                                                                                           |
+| Répliques multilingues, export du projet et `mcasting/1`                                                                                | Porté ; structure comparée au code amont, pas de test dans une application macOS                                                |
+| 600 recettes amont, filtres, favoris, extraits et écoute                                                                                | Porté ; cartes et formes d’onde réelles, générations à la demande                                                               |
+| VoiceDesign, génération locale et conservation du timbre par clonage Base                                                               | Testé sur la RTX 5080, PyTorch 2.10.0+cu128, capacité 12.0, vrai calcul CUDA                                                    |
+| Import, découpage et remplacement d’une référence vocale (v2.9.0), transcription automatique Whisper ou manuelle, clonage               | Porté et testé avec une voix synthétique de test ; identité et casting conservés lors du remplacement                           |
+| Dix langues de Qwen                                                                                                                     | Disponibles ; français testé, autres langues non qualifiées acoustiquement                                                      |
+| MCP stdio                                                                                                                               | 22 outils de projet/casting, transcription et base de répliques ; noms et paramètres compatibles pour cette sélection           |
+| Base de répliques SQLite/FTS5, Inbox `mcasting-inbox/1`, recherche, attribution, suppression et JSON/CSV                                | Portés ; tests de bout en bout avec audio synthétique, sans connexion réelle à mTALKIE                                          |
+| Effets de créatures                                                                                                                     | 15 préréglages amont via leurs équivalents FFmpeg ; robot testé en audio, rendu différent des unités Apple pour certains effets |
+| Bibliothèque en lot, pause/reprise, classement des voix clonées, réglages des langues et notes                                          | Portés ; tests de logique et parcours Qt                                                                                        |
+| Transcription automatique Whisper et émotions VoxCPM2                                                                                   | Portés et testés sur CUDA ; référence synthétique française                                                                     |
+| Import URL et écoute du découpage                                                                                                       | Portés via yt-dlp et FFmpeg ; téléchargement HTTP audio et découpage réellement testés, sites vidéo externes non qualifiés      |
+| Autres moteurs optionnels, SFX génératifs, cloud, analyse des personnages par LLM, comparaison de moteurs et quatre langues d’interface | Restent à porter/qualifier ; voir PARITY.md, interface française                                                                |
 
 Le serveur MCP se lance avec `/home/yves/.local/bin/ucasting-mcp`. Outils disponibles : `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `transcribe_audio`, `write_casting`, `set_project_languages`, `update_voice`, `list_line_sources`, `search_lines`, `get_line`, `assign_line`, `unassign_line`, `process_inbox`. `import_project` accepte `project_json` ou `path`. Il n’est pas enregistré automatiquement dans un client externe.
 
