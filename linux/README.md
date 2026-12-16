@@ -11,11 +11,9 @@ Prérequis : Ubuntu x86_64, Python 3, Git, uv, FFmpeg/ffplay et OpenSSL. yt-dlp 
 Depuis le dossier de votre choix :
 
 ```bash
-git clone --origin upstream https://github.com/starbudweiser/mCASTING.git ucasting
+git clone https://github.com/yves-lndm/uCASTING.git ucasting
 cd ucasting
-git remote add origin https://github.com/yves-lndm/uCASTING.git
-git fetch origin ubuntu/2.9.0
-git switch --track origin/ubuntu/2.9.0
+git remote add upstream https://github.com/starbudweiser/mCASTING.git
 ./linux/scripts/install-engine.sh
 ./linux/scripts/install-ui.sh
 ./linux/scripts/install-emotion.sh
