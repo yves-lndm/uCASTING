@@ -138,16 +138,18 @@ struct FreeTextPopover: View {
     @Binding var shown: Bool
     /// Texte proposé à l'ouverture (sinon la phrase type de la voix) et action de lecture (sinon écoute simple).
     var initial: String? = nil
-    var onPlay: ((String) -> Void)? = nil
+    var onPlay: ((String, String) -> Void)? = nil
     @State private var text = ""
+    @State private var style = ""
     @ObservedObject var s = AppState.shared
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(L.t("lang.free.title", v.name, lang.native)).font(.system(size: 13, weight: .semibold))
             TextEditor(text: $text).font(.system(size: 12.5)).flatEditor(height: 70)
+            TextField(L.t("lang.free.style"), text: $style).flatField()
             Text("ⓘ " + L.t("lang.accent")).font(.system(size: 11)).foregroundStyle(Flat.sub).fixedSize(horizontal: false, vertical: true)
             HStack { Spacer(); Button(L.t("btn.cancel")) { shown = false }.buttonStyle(FlatButton())
-                Button("▶ " + L.t("lib.try")) { if let onPlay { onPlay(text) } else { s.listen(voice: v, lang: lang, text: text) }; shown = false }.buttonStyle(FlatButton(primary: true))
+                Button("▶ " + L.t("lib.try")) { if let onPlay { onPlay(text, style) } else { s.listen(voice: v, lang: lang, text: text, style: style) }; shown = false }.buttonStyle(FlatButton(primary: true))
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || s.busy || !s.engineInstalled) }
         }.padding(14).frame(width: 340).background(Flat.bg)
         .onAppear { text = initial ?? Catalog.sample(for: v, lang: lang) }
@@ -159,6 +161,7 @@ struct LibraryLangsCard: View {
     @ObservedObject var s = AppState.shared
     @State private var adding = false
     @State private var toPurge: Lang?
+    @State private var clearing = false
     var body: some View {
         let st = SetupState.load(), n = max(s.libVoices.count, 1)
         let cache = LibraryGenerator.cacheStats()
@@ -192,7 +195,16 @@ struct LibraryLangsCard: View {
                 }
             }
             Text(L.t("lang.lib.note", L.t("gen.start"))).font(.system(size: 11.5)).foregroundStyle(Flat.text2).fixedSize(horizontal: false, vertical: true)
+            let lc = LibraryGenerator.listenCacheSize()
+            HStack(spacing: 10) {
+                Button(L.t("cache.clear")) { clearing = true }.buttonStyle(FlatButton(small: true)).disabled(lc.count == 0 || s.busy)
+                Text(L.t("cache.info", lc.count, ByteCountFormatter.string(fromByteCount: Int64(lc.bytes), countStyle: .file))).font(.system(size: 11.5)).foregroundStyle(Flat.text2)
+            }
         } }
+        .alert(L.t("cache.clear"), isPresented: $clearing) {
+            Button(L.t("btn.cancel"), role: .cancel) {}
+            Button(L.t("cache.clear"), role: .destructive) { s.clearListenCaches() }
+        } message: { Text(L.t("cache.clear.msg")) }
         .alert(L.t("lang.lib.purge.q", toPurge?.native ?? ""), isPresented: Binding(get: { toPurge != nil }, set: { if !$0 { toPurge = nil } })) {
             Button(L.t("btn.cancel"), role: .cancel) { toPurge = nil }
             Button(L.t("lang.lib.purge"), role: .destructive) { if let l = toPurge { s.purge(l) }; toPurge = nil }

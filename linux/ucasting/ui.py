@@ -132,16 +132,18 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.profile_info=label('Écoutez un extrait pour examiner son timbre et sa recette.','Muted',True);pl.addWidget(self.profile_info)
         self.profile_recipe=QPlainTextEdit();self.profile_recipe.setReadOnly(True);self.profile_recipe.setMaximumHeight(210);pl.addWidget(self.profile_recipe)
         pl.addWidget(label('ESSAYER UNE RÉPLIQUE','Section'));self.library_text=QPlainTextEdit();self.library_text.setPlainText('Bonjour, voici un essai avec cette voix.');self.library_text.setMinimumHeight(100);pl.addWidget(self.library_text)
-        self.library_style=QLineEdit();self.library_style.setPlaceholderText('Consigne complémentaire, facultative');pl.addWidget(self.library_style)
-        self.library_mode,self.library_emotion,self.library_hint=self.delivery_controls(pl,self.library_style)
+        self.library_style=QLineEdit();self.library_style.setPlaceholderText('Intonation ou émotion, facultatif');pl.addWidget(self.library_style)
+        self.library_mode,self.library_emotion,self.library_hint=self.delivery_controls(pl,self.library_style,preview=True)
         pl.addWidget(button('Générer l’essai',self.guard(self.generate_library),'primary','play'))
         pl.addWidget(button('Choisir pour le personnage',self.guard(lambda:self.assign()),'success','check'))
         self.edit_voice_button=button('Modifier la fiche',self.guard(self.edit_voice_profile),'ghost');pl.addWidget(self.edit_voice_button);self.delete_voice_button=button('Supprimer la voix',self.guard(self.delete_voice_profile),'ghost','trash');pl.addWidget(self.delete_voice_button)
         self.replace_button=button('Remplacer la référence',self.guard(self.prepare_replacement),'ghost','import');pl.addWidget(self.replace_button);pl.addStretch()
         self.profile_panel=scroll(profile);self.profile_panel.setMinimumWidth(280);self.profile_panel.setMaximumWidth(360);self.cast_layout.addWidget(self.profile_panel,3)
         self.stack.addWidget(self.cast_page)
-    def delivery_controls(self,layout,style_field):
-        controls,cl=row();mode=QComboBox();mode.addItem('Fidèle · Qwen','faithful');mode.addItem('Expressif · VoxCPM2','expressive')
+    def delivery_controls(self,layout,style_field,preview=False):
+        controls,cl=row();mode=QComboBox()
+        if preview:mode.addItem('Automatique','auto')
+        mode.addItem('Fidèle · Qwen','faithful');mode.addItem('Expressif · VoxCPM2','expressive')
         for key in ('chatterbox','omnivoice','fish'):mode.addItem('Chatterbox V3' if key=='chatterbox' else TITLES[key],key)
         mode.setMinimumWidth(0);mode.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed);cl.addWidget(mode,1)
         emotion=QComboBox()
@@ -149,13 +151,17 @@ class App(LinesUI,ProjectUI,QMainWindow):
         emotion.setMinimumWidth(0);emotion.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed);cl.addWidget(emotion,1);layout.addWidget(controls)
         hint=label('', 'Small',True);layout.addWidget(hint)
         def changed():
-            express=mode.currentData()=='expressive';emotion.setEnabled(express);style_field.setEnabled(express)
-            if mode.currentData() in ('chatterbox','omnivoice'):hint.setText('Clonage multilingue depuis la même référence ; émotion imposée indisponible pour ce moteur.');return
-            if mode.currentData()=='fish':hint.setText('Serveur Fish local requis ; poids trop volumineux pour la VRAM de la configuration actuelle. Les balises de jeu se saisissent dans la réplique.');return
-            hint.setText('Émotion appliquée à la génération. Le timbre peut varier légèrement.' if express else 'Timbre de référence, sans émotion imposée. Choisissez Expressif pour diriger le jeu.')
+            key=mode.currentData()
+            emotion.setEnabled(key=='expressive')
+            style_field.setEnabled(key in ('auto','expressive','chatterbox','fish'))
+            hint.setText({
+                'auto':'Essai avec Fish local configuré ou Chatterbox, sinon Qwen ou OmniVoice. La ponctuation guide le jeu selon le moteur.',
+                'fish':'Serveur local requis. Intonation par phrase, balises manuelles conservées.',
+                'chatterbox':'Une exclamation ou une consigne augmente l’intensité du jeu, sans imposer une émotion précise.',
+                'expressive':'Émotion et intonation guidées par la consigne et la ponctuation. Le timbre peut varier légèrement.',
+            }.get(key, 'Timbre de référence, sans émotion imposée.'))
         mode.currentIndexChanged.connect(changed)
-        style_field.textEdited.connect(lambda text:mode.setCurrentIndex(1) if text.strip() else None)
-        emotion.activated.connect(lambda _:mode.setCurrentIndex(1));changed();return mode,emotion,hint
+        changed();return mode,emotion,hint
     def delivery_values(self,mode,emotion,style):
         return dict(delivery=mode.currentData(),emotion=emotion.currentData(),style=style.text())
     def build_projects(self):
@@ -185,6 +191,10 @@ class App(LinesUI,ProjectUI,QMainWindow):
     def build_models(self):
         page=QWidget();layout=QVBoxLayout(page);layout.setContentsMargins(0,0,8,0);layout.setSpacing(16)
         layout.addWidget(label('Les modèles restent sur cet ordinateur. CUDA est utilisé après vérification par un calcul réel.','Muted',True))
+        cache,cl=row()
+        self.cache_button=button('Vider le cache des essais',self.guard(self.clear_previews),'ghost','trash')
+        self.cache_info=label('', 'Small')
+        cl.addWidget(self.cache_button);cl.addWidget(self.cache_info,1);layout.addWidget(cache)
         self.model_cards=QVBoxLayout();self.model_cards.setSpacing(14);layout.addLayout(self.model_cards)
         mcp,ml=panel();ml.addWidget(label('SERVEUR MCP','Section'));ml.addWidget(label('Votre casting, accessible aux agents','Name'));ml.addWidget(label('Le serveur stdio partage les mêmes projets et la même bibliothèque.','Muted',True))
         line,ll=row();cmd=str(Path.home()/'.local/bin/ucasting-mcp');field=QLineEdit(cmd);field.setReadOnly(True);ll.addWidget(field,1);ll.addWidget(button('Copier',lambda:QApplication.clipboard().setText(cmd),'ghost','copy'));ml.addWidget(line);layout.addWidget(mcp)
@@ -397,6 +407,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         if self.character_id:self.store.edit_character(self.project_id,self.character_id,voiceID=None);self.select_character(self.character_id);self.update_heading()
     def work(self,fn,done,message=None):
         if self.busy:raise ValueError('Une opération audio est déjà en cours.')
+        self.cache_button.setEnabled(False)
         self.busy=True;self.error=None;self.compute.setText('●  Calcul en cours');self.progress.show();self.generate_button.setEnabled(False);self.status.setText(message or 'Génération locale en cours. Le premier calcul peut télécharger un modèle.');self.transcribe_button.setEnabled(False)
         def run():
             try:self.jobs.put((done,fn(),None))
@@ -408,6 +419,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         try:done,value,error=self.jobs.get_nowait()
         except queue.Empty:return
         self.busy=False;self.compute.setText('●  Calcul disponible');self.progress.hide();self.generate_button.setEnabled(True);self.transcribe_button.setEnabled(True)
+        if self.page=='models':self.refresh_cache()
         if error:
             self.batch_running=False;self.batch_stop.hide();self.fail(error)
         else:done(value)
@@ -417,7 +429,8 @@ class App(LinesUI,ProjectUI,QMainWindow):
             self.pick_voice(key);v=self.store.voice(key);lang=self.lang.currentData();rel=v['samples'].get(lang)
             if rel and (self.store.audio/rel).exists():self.audio=str(self.store.audio/rel);self.play();return
             text=sample_text(v,lang) if not v.get('refAudio') else 'Bonjour, voici un extrait de cette voix.'
-            self.work(lambda:engine.generate(self.store,key,text,lang),self.ready_audio)
+            backend='auto' if v.get('refAudio') or v['samples'] else 'base'
+            self.work(lambda:engine.generate(self.store,key,text,lang,backend=backend,preview=True),self.ready_audio)
         except Exception as e:self.fail(e)
     def preview(self):
         if not self.selected_voice:raise ValueError('Choisissez une voix.')
@@ -426,10 +439,12 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.generate_audio(self.text.toPlainText(),self.delivery_mode,self.emotion,self.style)
     def generate_audio(self,text,mode,emotion,style):
         if not self.selected_voice:raise ValueError('Choisissez une voix dans la bibliothèque.')
-        key=self.selected_voice;text=text.strip();lang=self.lang.currentData();backend=DELIVERY_MODELS[mode.currentData()];expressive=backend=='expressive';mood=emotion.currentData();direction=style.text()
+        key=self.selected_voice;text=text.strip();lang=self.lang.currentData();backend=mode.currentData();mood=emotion.currentData();direction=style.text()
         if not text:raise ValueError('Écrivez une réplique à générer.')
-        fx=self.fx.currentData() if self.page=='casting' else None
-        self.work(lambda:render(self.store,engine.generate(self.store,key,text,lang,style=direction,expressive=expressive,emotion=mood,backend=backend),fx),self.ready_audio)
+        preview=mode is self.library_mode
+        backend='auto' if backend=='auto' else DELIVERY_MODELS[backend]
+        fx=None if preview else self.fx.currentData()
+        self.work(lambda:render(self.store,engine.generate(self.store,key,text,lang,style=direction,emotion=mood,backend=backend,preview=preview),fx),self.ready_audio)
     def play(self):
         if not self.audio:raise ValueError('Aucun audio n’a encore été généré.')
         self.player.stop();self.player.setSource(QUrl.fromLocalFile(str(Path(self.audio).resolve())))
@@ -521,7 +536,26 @@ class App(LinesUI,ProjectUI,QMainWindow):
         if remove and QMessageBox.question(self,'Supprimer le modèle','Supprimer uniquement les poids privés de ce modèle ? Ils pourront être téléchargés à nouveau. Les voix et projets seront conservés.')!=QMessageBox.Yes:return
         def done(_):self.refresh_models();self.status.setText('Modèle retiré.' if remove else 'Modèle téléchargé et vérifié.')
         self.work(lambda:engine.remove_model(self.store,key) if remove else engine.download_model(self.store,key),done,'Suppression du modèle privé…' if remove else 'Téléchargement du modèle dans le cache privé…')
+    def refresh_cache(self):
+        files=engine.preview_files(self.store)
+        size=sum(p.stat().st_size for p in files)
+        self.cache_info.setText(f'{len(files)} fichiers · {size/1_000_000:.2f} Mo')
+        self.cache_button.setEnabled(bool(files) and not self.busy)
+
+    def clear_previews(self):
+        if self.busy:return
+        if QMessageBox.question(self,'Vider le cache des essais',
+                'Supprimer les essais temporaires ? Les voix, extraits de bibliothèque et prises du casting seront conservés.')!=QMessageBox.Yes:
+            return
+        if self.audio and Path(self.audio) in engine.preview_files(self.store):
+            self.player.stop()
+            self.audio=None
+        self.work(lambda:engine.clear_previews(self.store),
+                  lambda count:self.status.setText(f'{count} fichiers supprimés du cache des essais.'),
+                  'Nettoyage des essais…')
+
     def refresh_models(self):
+        self.refresh_cache()
         clear(self.model_cards);runtime=Path(os.environ.get('UCASTING_RUNTIME',engine.ROOT/'.runtime'))
         for key,title,desc in [('design','Qwen3-TTS 1.7B · VoiceDesign','Crée une voix à partir de sa description. Les extraits sont ensuite réutilisés.'),('base','Qwen3-TTS 0.6B · Base','Clonage vocal et répliques avec le timbre de votre référence.'),('asr','Whisper large-v3-turbo','Transcription automatique locale, avec détection de langue.'),('expressive','VoxCPM2 · Interprétation expressive','Émotions et consignes de jeu avec votre référence vocale ; timbre susceptible de varier légèrement.')]+[(k,TITLES[k],{'chatterbox':'Clonage multilingue V3, environnement Python séparé.','omnivoice':'Clonage et création de voix, environnement Python séparé.','fish':'Poids partagés ; serveur SGLang-Omni requis. Ne tient pas en VRAM sur une RTX 5080 16 Go.','sfx':'Bruitages depuis une description. Accès Hugging Face soumis aux conditions du fournisseur.'}[k]) for k in TITLES]:
             model=engine.MODELS[key];state=engine.model_status(key);installed=state['installed']

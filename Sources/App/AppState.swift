@@ -184,6 +184,7 @@ final class AppState: ObservableObject {
         if st.pausedLangs.contains(l.rawValue) { st.pausedLangs.removeAll { $0 == l.rawValue } } else { st.pausedLangs.append(l.rawValue) }
         st.save(); objectWillChange.send()
     }
+    func clearListenCaches() { LibraryGenerator.clearListenCaches(); reload(force: true) }
     func purge(_ l: Lang) { do { try LibraryGenerator.purge(l); reload(force: true) } catch { self.error = error.localizedDescription } }
     /// Retire le projet de mCASTING (le dossier du projet et son casting.json ne sont pas touchés).
     func deleteProject(_ id: String) {
@@ -325,7 +326,7 @@ final class AppState: ObservableObject {
         if voice.engine == "elevenlabs" { pendingPaid = (voice, text ?? Catalog.sample(for: voice, lang: lang), fx); return }
         let t = text ?? Catalog.sample(for: voice, lang: lang), prefer = project?.lang
         if !expressive, fx == nil {           // déjà en cache : immédiat, sans passer par la file de calcul
-            let m = Languages.actingModel(for: lang, preferred: SetupState.load().actingModel)?.id ?? "none"
+            let m = Languages.previewModel(for: lang, preferred: SetupState.load().actingModel)?.id ?? "none"
             let u = LibraryGenerator.cacheURL(voice: voice, lang: lang, text: t, style: style, expressive: false, model: m)
             if voice.refAudio == nil, voice.engine != "server", FileManager.default.fileExists(atPath: u.path) { play(rel: u.path); return }
         }

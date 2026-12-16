@@ -1,6 +1,8 @@
-# Parité fonctionnelle avec mCASTING v2.9.0
+# Parité fonctionnelle avec mCASTING v2.9.1
 
-Comparaison des sources officielles conservées dans `Sources/`, pas seulement des captures. État de uCASTING `2.9.0-linux.5`. Ce document décrit aussi les écarts : cette version n’est pas encore une copie fonctionnelle intégrale du Mac.
+Comparaison des sources officielles conservées dans `Sources/`, pas seulement des captures. État de uCASTING `2.9.1-linux.1`. Ce document décrit aussi les écarts : cette version n’est pas encore une copie fonctionnelle intégrale du Mac.
+
+Les essais de la bibliothèque suivent les règles de sélection et d’intonation de la version 2.9.1. Le mode expressif Ubuntu dirige VoxCPM2 sur le timbre enregistré. Le nettoyage est limité au nouveau cache des essais. Fish demande un serveur local opérationnel.
 
 | Fonction Mac                                                                                         | Ubuntu                                                                                             | Qualification                                                                                                                      |
 | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |

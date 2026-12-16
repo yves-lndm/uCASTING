@@ -14,8 +14,13 @@ PYTHONPATH=linux python3 -m unittest discover -s linux/tests -v
 # Emit the full upstream diff as a build artifact for that review.
 git diff HEAD -- Sources > upstream-review.diff
 python3 - "$TAG" <<'PY'
-import json,subprocess,sys
+import json,re,subprocess,sys
 from pathlib import Path
 p=Path('linux/upstream.json'); d=json.loads(p.read_text()); d.update(tag=sys.argv[1],commit=subprocess.check_output(['git','rev-parse',sys.argv[1]+'^{commit}'],text=True).strip(),linux_version=sys.argv[1][1:]+'-linux.1');p.write_text(json.dumps(d,indent=2)+'\n')
-r=Path('linux/README.md'); lines=r.read_text().splitlines(); lines=[f"Version locale **{d['linux_version']}**, issue du tag officiel **{d['tag']}** (`{d['commit']}`)." if line.startswith('Version locale **') else line for line in lines]; r.write_text('\n'.join(lines)+'\n')
+r=Path('linux/README.md')
+text, count = re.subn(r'^Version \*\*.*?\(`[0-9a-f]{40}`\)',
+                      f"Version **{d['linux_version']}**, issue du tag officiel **{d['tag']}** (`{d['commit']}`)",
+                      r.read_text(), flags=re.MULTILINE)
+if count != 1: raise SystemExit('Review Ubuntu version header in linux/README.md')
+r.write_text(text)
 PY

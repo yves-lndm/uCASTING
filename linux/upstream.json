@@ -1,6 +1,6 @@
 {
   "repository": "starbudweiser/mCASTING",
-  "tag": "v2.9.0",
-  "commit": "7adbd8ac5f32359ec31238d0ca37d101a8dc0978",
-  "linux_version": "2.9.0-linux.7"
+  "tag": "v2.9.1",
+  "commit": "308b2c11ec67a5f804ceb375eaf3ddb7b4e7276e",
+  "linux_version": "2.9.1-linux.1"
 }

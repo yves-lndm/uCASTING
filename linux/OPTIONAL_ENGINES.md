@@ -12,7 +12,7 @@ Les poids restent hors de Git et des archives. Chaque moteur utilise un environn
 
 ## uCASTING
 
-Dans le casting ou la bibliothèque, choisir **Chatterbox multilingue V3** ou **OmniVoice** dans la liste des moteurs de direction vocale. Le catalogue et les références sont communs aux moteurs. L’export conserve le moteur sélectionné dans `acting_model`. Les réglages d’émotion restent réservés au mode **Expressif · VoxCPM2** ; ils sont désactivés pour les moteurs dont cet adaptateur utilise le clonage fidèle. Les balises de jeu Fish se saisissent dans la réplique.
+Dans le casting ou la bibliothèque, choisir **Chatterbox multilingue V3** ou **OmniVoice** dans la liste des moteurs de direction vocale. Le catalogue et les références sont communs aux moteurs. L’export conserve le moteur sélectionné dans `acting_model`. Les réglages d’émotion restent réservés au mode **Expressif · VoxCPM2** ; ils sont désactivés pour les moteurs dont cet adaptateur utilise le clonage fidèle. La consigne libre module aussi l’intensité de Chatterbox et les balises de jeu de Fish. Les balises Fish déjà présentes dans la réplique sont conservées.
 
 Le sélecteur expose les 23 langues du catalogue amont. Qwen et VoxCPM2 restent limités aux dix langues Qwen dans cette version ; Chatterbox et OmniVoice permettent les autres. Le français a été testé acoustiquement. Les autres langues sont proposées selon les capacités annoncées des moteurs et restent à qualifier. Les extraits de la bibliothèque sont toujours créés avec Qwen ; une référence française peut servir au clonage vers une autre langue, avec un accent possible.
 

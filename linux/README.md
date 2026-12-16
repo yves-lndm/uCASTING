@@ -2,7 +2,7 @@
 
 Portage Ubuntu de mCASTING, sous licence MIT. Projet amont : Starbudweiser & Claude Code. Portage : Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex. Les mentions d’origine sont conservées.
 
-Version **2.9.0-linux.6**, issue du tag officiel **v2.9.0** (`7adbd8ac5f32359ec31238d0ca37d101a8dc0978`). L’historique amont est conservé. Le distant `upstream` désigne le dépôt officiel, `origin` le fork Ubuntu.
+Version **2.9.1-linux.1**, issue du tag officiel **v2.9.1** (`308b2c11ec67a5f804ceb375eaf3ddb7b4e7276e`). L’historique amont est conservé. Le distant `upstream` désigne le dépôt officiel, `origin` le fork Ubuntu.
 
 ## Installation et lancement
 
@@ -32,9 +32,13 @@ Créer un projet, choisir son dossier de destination, ajouter des personnages pu
 
 Les commandes **Pause / Reprendre** et **Arrêter**, dans la barre du bas, pilotent la lecture depuis tous les écrans. La reprise conserve la position ; choisir un nouvel extrait démarre celui-ci au début.
 
-Pour ajouter un texte à un personnage existant : sélectionner le projet et le personnage dans **Casting**, ouvrir **Fiche**, ajouter une ligne dans **Répliques · une par ligne**, puis **Enregistrer**. Pour le faire dire, ouvrir **Direction vocale**, saisir ce texte dans **Réplique à écouter**, choisir la langue et le moteur, puis **Générer la réplique**. La génération seule ne rajoute pas automatiquement le texte à la fiche ni l’audio à la base de répliques.
+Pour ajouter un texte à un personnage existant : sélectionner le projet et le personnage dans **Casting**, ouvrir **Fiche**, ajouter une ligne dans **Répliques · une par ligne**, puis **Enregistrer**. Pour le faire dire, ouvrir **Choisir une voix**, saisir ce texte dans **Réplique à écouter**, choisir la langue et le moteur, puis **Générer la réplique**. La génération seule ne rajoute pas automatiquement le texte à la fiche ni l’audio à la base de répliques.
 
 La bibliothèque comprend les 600 recettes amont, des filtres, favoris et échantillons créés à la demande. Sa génération par lots peut être mise en pause et reprise. Le clonage accepte un fichier local ou un lien, un intervalle et une transcription exacte. Whisper peut reconnaître le texte et la langue ; la transcription reste modifiable.
+
+Dans **Bibliothèque de voix** ou **Voix clonées**, le mode **Automatique** des essais privilégie Fish si un serveur local configuré annonce Drama 3 et que la langue est compatible, puis Chatterbox, Qwen et OmniVoice selon leur disponibilité. Le moteur choisi dans **Casting** reste prioritaire pour les répliques du personnage. VoxCPM2 combine la consigne avec les indices de ponctuation. Chatterbox renforce le jeu pour une exclamation ou une consigne. Fish utilise des balises par phrase et respecte les balises déjà écrites.
+
+Dans **Modèles et réglages**, **Vider le cache des essais** affiche le nombre de fichiers et leur taille. Après confirmation, seuls les essais temporaires de la bibliothèque et les préécoutes du serveur MCP sont effacés. Les prises de casting, les voix, les extraits enregistrés et les anciens fichiers sans catégorie restent conservés.
 
 **Fidèle · Qwen** privilégie le timbre de référence. **Expressif · VoxCPM2** ajoute une émotion et une consigne de jeu, avec un timbre susceptible de varier légèrement. **Chatterbox V3** et **OmniVoice** proposent d’autres rendus de clonage. Le choix du moteur est conservé dans le casting. Les moteurs supplémentaires et le pont ComfyUI sont décrits dans [OPTIONAL_ENGINES.md](OPTIONAL_ENGINES.md).
 

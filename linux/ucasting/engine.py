@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from .catalog import LANGUAGES, QWEN_LANGUAGES, sample_text
 from .core import Store, uid, atomic_json
-from .delivery import instruction
+from .delivery import controls
 from .backends import ADDONS,DELIVERY_MODELS,interpreter,require_model
 ROOT = Path(__file__).resolve().parents[2]
 MODELS = json.loads((ROOT/'linux/models.json').read_text())
@@ -34,8 +34,63 @@ def runtime_env():
 def python():
     return Path(os.environ.get('UCASTING_RUNTIME',ROOT/'.runtime'))/'venv/bin/python'
 
-def generate(store, voice_id, text, lang='fr', style='', device='auto', expressive=False, emotion='neutral', seed=None, backend=None):
+def preview_backend(lang):
+    # Fish weights alone cannot serve requests. Only use an explicitly configured local server.
+    if os.environ.get('UCASTING_FISH_URL') and lang in 'en zh ja ko fr de es ar ru nl it pl pt'.split():
+        from .fish import available
+        if available():
+            return 'fish'
+    if interpreter('chatterbox').is_file() and model_status('chatterbox')['installed']:
+        return 'chatterbox'
+    if lang in QWEN_LANGUAGES and model_status('base')['installed']:
+        return 'base'
+    if interpreter('omnivoice').is_file() and model_status('omnivoice')['installed']:
+        return 'omnivoice'
+    return 'base'  # Standard first-use installation for Qwen languages.
+
+
+def preview_directory(store):
+    path = store.audio / 'preview'
+    if path.is_symlink() or store.audio.is_symlink():
+        raise ValueError('Lien symbolique refusé pour le cache des essais.')
+    return path
+
+
+def preview_files(store):
+    # Catalogue samples, casting renders and legacy outputs share audio/. Never purge that directory.
+    import re
+    directory = preview_directory(store)
+    if not directory.exists():
+        return []
+    protected = set()
+    for voice in store.voices():
+        for name in [voice.get('refAudio'), *voice['samples'].values()]:
+            if name:
+                protected.add((store.audio / name).resolve())
+    for project in store.projects():
+        for character in project['characters']:
+            if character.get('sfx'):
+                protected.add((store.audio / character['sfx']).resolve())
+            for line in character.get('assigned', []):
+                if line.get('audio'):
+                    protected.add((store.audio / line['audio']).resolve())
+    return [p for p in directory.iterdir()
+            if re.fullmatch(r'line-[a-f0-9]{24}\.wav(?:\.json)?', p.name)
+            and not p.is_symlink() and p.is_file() and p.resolve() not in protected
+            and not (p.suffix == '.json' and p.with_suffix('').resolve() in protected)]
+
+
+def clear_previews(store):
+    with store.lock('compute'), store.lock():
+        files = preview_files(store)
+        for path in files:
+            path.unlink(missing_ok=True)
+        return len(files)
+
+
+def generate(store, voice_id, text, lang='fr', style='', device='auto', expressive=False, emotion='neutral', seed=None, backend=None, preview=False):
     selected=backend or ('expressive' if expressive else 'base')
+    if selected=='auto':selected=preview_backend(lang)
     if selected not in ('base','expressive','chatterbox','omnivoice','fish'):raise ValueError('Moteur vocal inconnu')
     if selected in ('base','expressive') and lang not in QWEN_LANGUAGES:raise ValueError('Cette langue nécessite Chatterbox ou OmniVoice. Qwen et VoxCPM2 proposent les dix langues Qwen dans cette version.')
     expressive=selected=='expressive'
@@ -45,11 +100,16 @@ def generate(store, voice_id, text, lang='fr', style='', device='auto', expressi
     if lang not in LANGUAGES or not text.strip(): raise ValueError('Texte et langue valides requis')
     if not python().is_file(): raise RuntimeError('Installer le moteur : linux/scripts/install-engine.sh')
     if expressive and not emotion_python().is_file():raise RuntimeError('Installer le moteur expressif : linux/scripts/install-emotion.sh')
-    control=instruction(emotion,style) if expressive else ''
+    control=controls(selected,text,style,emotion)
     voice=store.voice(voice_id)
     with store.lock('compute'):
-        key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS[selected]['revision']],sort_keys=True).encode()).hexdigest()[:24]
-        dest=store.audio/('line-'+key+'.wav')
+        directory = preview_directory(store) if preview else store.audio
+        directory.mkdir(exist_ok=True)
+        def destination():
+            payload = [voice, text, lang, control, device, selected, seed, MODELS[selected]['revision']]
+            key = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:24]
+            return directory / ('line-' + key + '.wav')
+        dest = destination()
         if dest.exists(): return str(dest)
         sample=voice['samples'].get(lang)
         reference=voice.get('refAudio') or sample
@@ -72,12 +132,10 @@ def generate(store, voice_id, text, lang='fr', style='', device='auto', expressi
                 voices=store.voices(); v=next(v for v in voices if v['id']==voice_id); v['samples'][design_lang]=sample; store.save('voices',voices)
             if text==sample_text(voice,lang) and selected=='base': return str(sample_path)
             voice['samples'][design_lang]=sample
-            key=hashlib.sha256(json.dumps([voice,text,lang,control,device,expressive,seed,MODELS[selected]['revision']],sort_keys=True).encode()).hexdigest()[:24]
-            dest=store.audio/('line-'+key+'.wav');request['output']=str(dest)
+            dest=destination();request['output']=str(dest)
             request.update(kind='base',ref_audio=str(sample_path),ref_text=sample_text(voice,design_lang))
-        if selected in ('chatterbox','omnivoice','fish'):request.update(kind=selected,seed=seed)
-        if expressive:
-            request.update(kind='expressive',instruction=control,emotion=emotion,seed=seed)
+        if selected!='base':
+            request.update(kind=selected,seed=seed,**control)
         receipt=_run(request)
         atomic_json(dest.with_suffix('.wav.json'),dict(receipt,voice_id=voice_id))
         return str(dest)

@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 from PySide6.QtCore import QCoreApplication,QEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from ucasting.core import Store
 from ucasting.ui import App
 
@@ -49,13 +49,30 @@ def run():
         for page in ['projects' ,'casting','library','cloned','clone','lines','models']:
             window.navigate(page);application.processEvents();assert window.stack.currentWidget().isVisible()
         assert not window.error,window.error
+        assert window.library_mode.currentData() == 'auto'
+        assert window.delivery_mode.findData('auto') == -1
+        trial = store.audio / 'preview' / ('line-' + '1'*24 + '.wav')
+        trial.parent.mkdir(exist_ok=True)
+        trial.touch()
+        window.refresh_cache()
+        assert window.cache_button.isEnabled()
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.No):
+            window.cache_button.click()
+        assert trial.exists() and not window.busy
+        with patch.object(QMessageBox, 'question', return_value=QMessageBox.Yes):
+            window.cache_button.click()
+        deadline = time.monotonic() + 10
+        while window.busy and time.monotonic() < deadline:
+            application.processEvents()
+            time.sleep(.02)
+        assert not window.error and not trial.exists() and not window.cache_button.isEnabled()
         if os.environ.get('UCASTING_SCREENSHOTS'):
             directory=Path(os.environ['UCASTING_SCREENSHOTS']);directory.mkdir(parents=True,exist_ok=True);window.resize(1680,1000)
             for page in ['lines','casting']:
                 window.navigate(page);window.status.setText('Démonstration avec des données synthétiques.')
                 if page=='casting':window.details_tabs.setCurrentIndex(1)
                 application.processEvents();window.grab().save(str(directory/('ui-'+page+'.png')))
-        result=dict(toolkit='Qt/PySide6',mapped=True,project=True,character=True,assignment=True,export=True,reimport=True,filter=True,favorites=True,seven_pages=True,line_library=True,inbox_import=True,line_assignment=True,assigned_casting_export=True,line_csv_export=True,generation_controls_visible_at_minimum_size=True)
+        result=dict(preview_controls=True,toolkit='Qt/PySide6',mapped=True,project=True,character=True,assignment=True,export=True,reimport=True,filter=True,favorites=True,seven_pages=True,line_library=True,inbox_import=True,line_assignment=True,assigned_casting_export=True,line_csv_export=True,generation_controls_visible_at_minimum_size=True)
         window.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete)
         from scroll_smoke import run as scroll_test
         result.update(scroll_test());return result
