@@ -2,7 +2,7 @@
 
 Portage Ubuntu de mCASTING, sous licence MIT. Projet amont : Starbudweiser & Claude Code. Portage : Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex. Les mentions d’origine sont conservées.
 
-Version **2.9.1-linux.1**, issue du tag officiel **v2.9.1** (`308b2c11ec67a5f804ceb375eaf3ddb7b4e7276e`). L’historique amont est conservé. Le distant `upstream` désigne le dépôt officiel, `origin` le fork Ubuntu.
+Version **2.10.0-linux.1**, issue du tag officiel **v2.10.0** (`61ea43b700e8894953e34bd61e2193fe3117551a`). L’historique amont est conservé. Le distant `upstream` désigne le dépôt officiel, `origin` le fork Ubuntu.
 
 ## Installation et lancement
 
@@ -24,6 +24,19 @@ Après installation desktop, utiliser le menu **uCASTING** ou `~/.local/bin/ucas
 
 Les données suivent les conventions XDG, par défaut `~/.local/share/ucasting/` ; `UCASTING_DATA` permet de choisir un autre dossier. Le moteur, les dépendances privées et les modèles sont placés par défaut dans `.runtime/` à la racine du dépôt. `UCASTING_RUNTIME` permet de choisir un emplacement persistant différent. Conserver ce dossier tant que les lanceurs installés l’utilisent. L’espace requis dépend des modèles téléchargés ; les poids ne sont pas inclus dans le code ou les archives applicatives.
 
+## Réutiliser des modèles locaux
+
+Par défaut, uCASTING conserve son cache Hugging Face privé. Pour partager des poids PyTorch existants, définir `UCASTING_MODEL_DIR` dans l’environnement de lancement de Qt et du serveur MCP. Choisir un dossier de confiance, par exemple le dossier `hub` d’un cache Hugging Face.
+
+```bash
+export UCASTING_MODEL_DIR="$HOME/.cache/huggingface/hub"
+./linux/ucasting-launch
+```
+
+Qwen VoiceDesign, Qwen Base, Whisper et VoxCPM2 reconnaissent les instantanés Hugging Face aux révisions de `linux/models.json` et les sous-dossiers portant le nom du dépôt sans son organisation, par exemple `whisper-large-v3-turbo`. **Modèles et réglages** affiche le chemin détecté selon les tailles des fichiers. Les empreintes SHA-256 sont vérifiées avant utilisation. Une empreinte incorrecte bloque le calcul. En l’absence de dossier complet, le moteur utilise son cache privé et peut télécharger les poids manquants si le réseau est autorisé.
+
+Le dossier partagé ne reçoit aucun téléchargement de uCASTING. **Supprimer** est réservé aux caches privés créés et marqués par le gestionnaire de téléchargement. Les caches antérieurs sans marqueur restent utilisables. Les poids MLX du Mac ne sont pas compatibles.
+
 ## Utilisation
 
 Créer un projet, choisir son dossier de destination, ajouter des personnages puis écouter et attribuer des voix. **Écrire casting.json** exporte au format `mcasting/1`. L’import et l’export de projets utilisent `mcasting-project/1`, avec identifiants stables, fusion et conservation des attributions. Les chemins audio du casting sont absolus : copier les fichiers et adapter ces chemins lors d’un transfert vers un autre ordinateur.
@@ -33,6 +46,8 @@ Les commandes **Pause / Reprendre** et **Arrêter**, dans la barre du bas, pilot
 Pour ajouter un texte à un personnage existant : sélectionner le projet et le personnage dans **Casting**, ouvrir **Fiche**, ajouter une ligne dans **Répliques · une par ligne**, puis **Enregistrer**. Pour le faire dire, ouvrir **Choisir une voix**, saisir ce texte dans **Réplique à écouter**, choisir la langue et le moteur, puis **Générer la réplique**. La génération seule ne rajoute pas automatiquement le texte à la fiche ni l’audio à la base de répliques.
 
 La bibliothèque comprend les 600 recettes amont, des filtres, favoris et échantillons créés à la demande. Sa génération par lots peut être mise en pause et reprise. Le clonage accepte un fichier local ou un lien, un intervalle et une transcription exacte. Whisper peut reconnaître le texte et la langue ; la transcription reste modifiable.
+
+Lors de la création d’une voix ou dans **Voix clonées → Modifier la fiche**, renseigner si nécessaire **Personne clonée** et **Comédien de doublage**. Les deux noms sont recherchables. Remplacer l’audio conserve la fiche. Dans le MCP, `update_voice` accepte `person` et `dubber`. Omettre un champ conserve sa valeur, envoyer une chaîne vide l’efface. `search_voices` les renvoie pour les clones. Ces noms restent dans la bibliothèque et ne sont pas ajoutés aux exports de projet ou de casting.
 
 Dans **Bibliothèque de voix** ou **Voix clonées**, le mode **Automatique** des essais privilégie Fish si un serveur local configuré annonce Drama 3 et que la langue est compatible, puis Chatterbox, Qwen et OmniVoice selon leur disponibilité. Le moteur choisi dans **Casting** reste prioritaire pour les répliques du personnage. VoxCPM2 combine la consigne avec les indices de ponctuation. Chatterbox renforce le jeu pour une exclamation ou une consigne. Fish utilise des balises par phrase et respecte les balises déjà écrites.
 
@@ -80,7 +95,7 @@ Les comptes rendus publics de `evidence/` sont anonymisés. Ils conservent les r
 
 ## Mises à jour signées
 
-Le workflow du fork détecte les releases stables amont et reconstruit les adaptations Linux. Les conflits, changements de contrats non relus, échecs de compilation ou de tests bloquent la publication. Le runner isolé ne dispose que du projet, de ses moteurs et du cache de modèles ; les fichiers de connexion Hugging Face et la clé privée de signature restent hors de son périmètre.
+Le workflow du fork détecte les releases stables amont et reconstruit les adaptations Linux. Le contrôle des empreintes Swift s’exécute avant l’installation des moteurs, même lorsque le tag amont est déjà intégré. Les conflits, changements de contrats non relus, échecs de compilation ou de tests bloquent la publication. Le runner isolé ne dispose que du projet, de ses moteurs et du cache de modèles ; les fichiers de connexion Hugging Face et la clé privée de signature restent hors de son périmètre.
 
 Les archives qualifiées sont signées avec Ed25519. L’installateur vérifie signature, checksum, plateforme, version et qualification, puis rejoue les contrôles avant de remplacer le lien `current`. La version précédente est conservée dans `previous`. Les données utilisateur et les environnements sont séparés des releases.
 

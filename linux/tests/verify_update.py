@@ -21,7 +21,7 @@ def run():
             path=archive.parent/'manifest.json'; path.write_text(json.dumps(m)); sig=path.with_suffix('.sig')
             subprocess.run(['openssl','pkeyutl','-sign','-inkey',str(private),'-rawin','-in',str(path),'-out',str(sig)],check=True,capture_output=True)
             return path,sig,archive,key
-        one=bundle('2.7.3-linux.1'); two=bundle('2.7.3-linux.2')
+        one=bundle('2.9.1-linux.1'); two=bundle('2.10.0-linux.1')
         assert update.install(root,*one); first=(root/'current').resolve()
         assert update.install(root,*two); second=(root/'current').resolve()
         assert first!=second and (root/'previous').resolve()==first
@@ -31,10 +31,10 @@ def run():
         one[0].write_text('{}')
         try:update.install(root,*one);raise AssertionError('Bad signature accepted')
         except subprocess.CalledProcessError:pass
-        bad=bundle('2.7.3-linux.3'); bad[2].write_bytes(b'tampered')
+        bad=bundle('2.10.0-linux.2'); bad[2].write_bytes(b'tampered')
         try:update.install(root,*bad);raise AssertionError('Bad checksum accepted')
         except ValueError:pass
-        unsafe=bundle('2.7.3-linux.4')
+        unsafe=bundle('2.10.0-linux.3')
         with tarfile.open(unsafe[2],'w:gz') as tar:
             member=tarfile.TarInfo('../escape');member.size=4;tar.addfile(member,io.BytesIO(b'evil'))
         import hashlib
