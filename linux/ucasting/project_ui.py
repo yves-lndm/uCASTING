@@ -36,8 +36,8 @@ class ProjectUI:
         v=self.store.voice(self.selected_voice)
         if not v.get('refAudio'):raise ValueError('Choisissez une voix clonée.')
         dialog=QDialog(self);dialog.setWindowTitle('Fiche de la voix');dialog.resize(500,420);layout=QVBoxLayout(dialog);fields={}
-        for key,title in [('name','Nom'),('character','Personnage d’origine'),('source','Source'),('tags','Étiquettes, séparées par une virgule')]:
-            value=', '.join(v.get('tags',[])) if key=='tags' else v.get(key,'');field=QLineEdit(value);fields[key]=field;layout.addWidget(label(title,'Muted'));layout.addWidget(field)
+        for key,title in [('name','Nom'),('character','Personnage d’origine'),('person','Personne clonée'),('dubber','Comédien de doublage'),('source','Source'),('tags','Étiquettes, séparées par une virgule')]:
+            value=', '.join(v.get('tags',[])) if key=='tags' else v.get(key,'');field=QLineEdit(value or '');field.setObjectName(key);fields[key]=field;layout.addWidget(label(title,'Muted'));layout.addWidget(field)
         kind=QComboBox()
         for key,title in KINDS.items():kind.addItem(title,key)
         kind.setCurrentIndex(max(0,kind.findData(v.get('source_kind','other'))));layout.addWidget(label('Type de source','Muted'));layout.addWidget(kind)

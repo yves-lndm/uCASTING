@@ -11,7 +11,7 @@ from worker import MODELS,device_for,finish
 def run(request):
     from voxcpm import VoxCPM
     device=device_for(request);m=MODELS['expressive']
-    local=snapshot_download(m['repo'],revision=m['revision'])
+    local=request.get('local_model') or snapshot_download(m['repo'],revision=m['revision'])
     # Denoising and text normalization would download other models; neither is needed here.
     model=VoxCPM.from_pretrained(local,load_denoiser=False,optimize=False,device=device)
     if request.get('seed') is not None:

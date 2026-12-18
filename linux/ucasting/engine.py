@@ -9,7 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 from .catalog import LANGUAGES, QWEN_LANGUAGES, sample_text
-from .core import Store, uid, atomic_json
+from .core import Store, uid, atomic_json, set_clone_names
 from .delivery import controls
 from .backends import ADDONS,DELIVERY_MODELS,interpreter,require_model
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,7 +106,9 @@ def generate(store, voice_id, text, lang='fr', style='', device='auto', expressi
         directory = preview_directory(store) if preview else store.audio
         directory.mkdir(exist_ok=True)
         def destination():
-            payload = [voice, text, lang, control, device, selected, seed, MODELS[selected]['revision']]
+            # Optional credits do not affect speech or invalidate older takes.
+            audio_voice = {k:v for k,v in voice.items() if k not in ('person','dubber')}
+            payload = [audio_voice, text, lang, control, device, selected, seed, MODELS[selected]['revision']]
             key = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()[:24]
             return directory / ('line-' + key + '.wav')
         dest = destination()
@@ -147,7 +149,11 @@ def emotion_python():
 def _run(request):
     fd,path=tempfile.mkstemp(suffix='.json');result_path=path+'.result.json';request=dict(request,result_json=result_path)
     try:
-        with os.fdopen(fd,'w') as f:json.dump(request,f)
+        with os.fdopen(fd,'w') as f:
+            local = shared_model('asr' if request['kind']=='transcribe' else request['kind'], verify=True)
+            if local:
+                request['local_model'] = str(local)
+            json.dump(request,f)
         kind=request['kind']
         if kind=='fish':
             from .fish import speak
@@ -177,12 +183,13 @@ def transcribe(store,file,lang=None,start=0,seconds=20,device='auto'):
         subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-i',str(source),'-t',str(seconds),'-ac','1','-ar','16000',str(wav)],check=True)
         return _run(dict(kind='transcribe',audio=str(wav),lang=lang,device=device))
 
-def import_clone(store, file, name, transcript, lang='fr', start=0, seconds=20):
+def import_clone(store, file, name, transcript, lang='fr', start=0, seconds=20, *, person=None, dubber=None):
     if not name.strip() or not transcript.strip(): raise ValueError('Nom et transcription exacte requis')
     if lang not in LANGUAGES or start<0 or not 1<=seconds<=30: raise ValueError('Langue ou extrait invalide')
     identifier='clone-'+uid(); rel=identifier+'.wav'; dest=store.audio/rel
     subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-i',str(Path(file).resolve()),'-t',str(seconds),'-ac','1','-ar','24000',str(dest)],check=True)
     voice=dict(id=identifier,name=name,gender='man',age='adult',pitch='medium',tone='custom',recipe='',engine='qwen3-base',samples={lang:rel},custom=True,refAudio=rel,refText=transcript,source=str(file))
+    set_clone_names(voice, person, dubber)
     with store.lock():
         voices=store.voices(); voices.append(voice); store.save('voices',voices)
     return voice
@@ -217,6 +224,38 @@ def replace_clone(store, voice_id, file, transcript, lang='fr', start=0, seconds
             except (OSError,ValueError):pass
         return v
 
+def shared_model(key, verify=False):
+    """Recognize Ubuntu weights in a trusted, explicitly selected directory."""
+    model = MODELS[key]
+    folder = os.environ.get('UCASTING_MODEL_DIR')
+    files = model.get('local_files')
+    if not folder or not files:
+        return None
+    root = Path(folder).expanduser().resolve()
+    hub = root / ('models--' + model['repo'].replace('/', '--'))
+    for path in (hub / 'snapshots' / model['revision'], root / model['repo'].split('/')[-1]):
+        try:
+            if not all((path/name).is_file() and (path/name).stat().st_size == size
+                       for name, (size, _) in files.items()):
+                continue
+            if verify:
+                for name, (_, expected) in files.items():
+                    digest = hashlib.sha256()
+                    with (path/name).open('rb') as stream:
+                        for chunk in iter(lambda: stream.read(4 << 20), b''):
+                            digest.update(chunk)
+                    if digest.hexdigest() != expected:
+                        raise ValueError('Empreinte invalide : ' + str(path/name))
+            return path
+        except OSError:
+            continue
+    return None
+
+def private_cache(cache):
+    runtime = Path(runtime_env()['UCASTING_RUNTIME']).resolve()
+    root = runtime/'huggingface'/'hub'
+    return not cache.is_symlink() and cache.resolve().parent == root and root.resolve() == root
+
 def model_status(key):
     model=MODELS[key];cache=Path(runtime_env()['HF_HUB_CACHE'])/('models--'+model['repo'].replace('/','--'));snapshot=cache/'snapshots'/model['revision']
     weights=list(snapshot.glob('*.safetensors')) if snapshot.exists() else []
@@ -225,11 +264,23 @@ def model_status(key):
     for index in snapshot.glob('*.safetensors.index.json'):
         complete=complete and all((snapshot/name).is_file() for name in set(json.loads(index.read_text()).get('weight_map',{}).values()))
     size=sum(p.stat().st_size for p in (cache/'blobs').glob('*') if p.is_file()) if cache.exists() else 0
-    return dict(installed=complete,bytes=size,cache=str(cache),revision=model['revision'])
+    shared = shared_model(key)
+    return dict(installed=complete or bool(shared), bytes=size, cache=str(cache),
+                location=str(shared or snapshot), shared=bool(shared),
+                removable=not shared and private_cache(cache) and (cache/'.ucasting-owned').is_file(),
+                revision=model['revision'])
 
 def download_model(store,key):
     model=MODELS[key]
     with store.lock('compute'):
+        if shared_model(key, verify=True):
+            return key
+        cache = Path(model_status(key)['cache'])
+        if not private_cache(cache):
+            raise ValueError('Cache de modèle non privé')
+        if not cache.exists():
+            cache.mkdir(parents=True)
+            (cache/'.ucasting-owned').touch()
         code="from huggingface_hub import snapshot_download; import sys,json; m=json.loads(sys.argv[1]); snapshot_download(m['repo'],revision=m['revision'],allow_patterns=m.get('download_patterns'),max_workers=2)"
         result=subprocess.run([str(python()),'-c',code,json.dumps(model)],env=runtime_env(),capture_output=True,text=True,timeout=7200)
         if result.returncode:
@@ -253,12 +304,13 @@ def generate_sfx(store,prompt,duration=5,seed=0,device='auto'):
 
 def remove_model(store,key):
     import shutil
-    status=model_status(key);cache=Path(status['cache']);root=Path(runtime_env()['HF_HUB_CACHE']).resolve()
-    if cache.is_symlink() or cache.resolve().parent!=root:raise ValueError('Cache de modèle non privé ; suppression refusée')
+    status=model_status(key);cache=Path(status['cache'])
+    if not status['removable']:raise ValueError('Cache de modèle non privé ; suppression refusée')
     runtime=Path(runtime_env()['UCASTING_RUNTIME']);runtime.mkdir(parents=True,exist_ok=True)
     with store.lock('compute'),(runtime/'compute.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
-        if cache.exists():shutil.rmtree(cache)
+        if not model_status(key)['removable']:raise ValueError('Suppression refusée')
+        shutil.rmtree(cache)
     return key
 
 def generate_catalog(store,languages,stop=None,progress=None,voice_ids=None):

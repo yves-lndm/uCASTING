@@ -35,7 +35,7 @@ def transcribe(request,device):
     audio,sr=sf.read(request['audio'],dtype='float32')
     if sr!=16000 or audio.ndim!=1:raise ValueError('Whisper expects mono audio at 16 kHz')
     if not len(audio) or not np.isfinite(audio).all() or np.sqrt(np.mean(audio**2))<0.0001:raise ValueError('L’extrait est vide ou silencieux.')
-    local=snapshot_download(m['repo'],revision=m['revision'],allow_patterns=['*.json','*.safetensors','*.txt','*.model'])
+    local=request.get('local_model') or snapshot_download(m['repo'],revision=m['revision'],allow_patterns=['*.json','*.safetensors','*.txt','*.model'])
     dtype=torch.float16 if device.startswith('cuda') else torch.float32
     model=AutoModelForSpeechSeq2Seq.from_pretrained(local,dtype=dtype,attn_implementation='sdpa').to(device)
     processor=AutoProcessor.from_pretrained(local)
@@ -56,7 +56,7 @@ def tts(request,device):
     from qwen_tts import Qwen3TTSModel
     from huggingface_hub import snapshot_download
     r=request;m=MODELS[r['kind']]
-    local=snapshot_download(m['repo'],revision=m['revision'])
+    local=request.get('local_model') or snapshot_download(m['repo'],revision=m['revision'])
     model=Qwen3TTSModel.from_pretrained(local,device_map=device,dtype=torch.bfloat16 if device.startswith('cuda') else torch.float32,attn_implementation='sdpa')
     languages={'fr':'French','en':'English','de':'German','es':'Spanish','it':'Italian','pt':'Portuguese','ru':'Russian','zh':'Chinese','ja':'Japanese','ko':'Korean'}
     args=dict(text=r['text'],language=languages[r['lang']],max_new_tokens=max(150,min(2048,len(r['text'])*2)))

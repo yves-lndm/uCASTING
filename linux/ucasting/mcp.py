@@ -16,7 +16,7 @@ SPECS={
  'unassign_line':({'project':'Project name or id','character':'Character name or id','assigned_id':'Assignment id'},['project','character','assigned_id']),
  'process_inbox':({},[]),
  'set_project_languages':({'project':'Name or id','languages':'One or two comma-separated codes'},['project','languages']),
- 'update_voice':({'voice_id':'Cloned voice id','name':'Name','character':'Original speaker','source_kind':'game|film|series|other','source':'Source title','gender':'man|woman|child|animal|creature','tags':'Comma separated tags'},['voice_id']),
+ 'update_voice':({'voice_id':'Cloned voice id','name':'Name','character':'Original speaker','person':'Person whose voice is cloned','dubber':'Dubbing actor in the user language','source_kind':'game|film|series|other','source':'Source title','gender':'man|woman|child|animal|creature','tags':'Comma separated tags'},['voice_id']),
  'list_projects':({},[]),
  'list_languages':({},[]),
  'create_project':({'name':'Project name','languages':'Comma-separated languages','lang':'Main language','folder':'Absolute target directory'},['name']),
@@ -76,6 +76,8 @@ def call(store,name,a):
             if any(t.strip() not in v.get('tags',[]) for t in a.get('tags','').split(',') if t.strip()):continue
             if a.get('lang') and a['lang'] not in v['samples']:continue
             if a.get('cloned')=='true' and not v.get('refAudio'):continue
+            if v.get('refAudio'):
+                v = dict(v, person=v.get('person') or '', dubber=v.get('dubber') or '')
             result.append(v)
         return result[:max(1,min(200,int(a.get('limit',20))))]
     if name=='preview_voice':return {'audio':generate(store,a['voice_id'],a['text'],a.get('lang','fr'),style=a.get('style',''),expressive=str(a.get('expressive','false')).lower()=='true',emotion=a.get('emotion','neutral'),backend=a.get('backend') or (None if 'expressive' in a else 'auto'),preview=True)}

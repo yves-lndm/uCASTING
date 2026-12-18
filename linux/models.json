@@ -2,12 +2,104 @@
   "design": {
     "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
     "revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
-    "license": "apache-2.0"
+    "license": "apache-2.0",
+    "local_files": {
+      "config.json": [
+        4421,
+        "aecd2cc4c1fe9edef1cb7ca7c401685a43879ad43f3f9e883f1c6760b61731e0"
+      ],
+      "generation_config.json": [
+        245,
+        "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+      ],
+      "merges.txt": [
+        1671839,
+        "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+      ],
+      "model.safetensors": [
+        3833402552,
+        "391e8db219f292c515297cdceeb43e4eae67cdde35fa57e79a6a8a532fca0522"
+      ],
+      "preprocessor_config.json": [
+        127,
+        "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+      ],
+      "speech_tokenizer/config.json": [
+        2336,
+        "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+      ],
+      "speech_tokenizer/configuration.json": [
+        76,
+        "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+      ],
+      "speech_tokenizer/model.safetensors": [
+        682293092,
+        "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+      ],
+      "speech_tokenizer/preprocessor_config.json": [
+        234,
+        "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+      ],
+      "tokenizer_config.json": [
+        7344,
+        "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+      ],
+      "vocab.json": [
+        2776833,
+        "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      ]
+    }
   },
   "base": {
     "repo": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
     "revision": "5d83992436eae1d760afd27aff78a71d676296fc",
-    "license": "apache-2.0"
+    "license": "apache-2.0",
+    "local_files": {
+      "config.json": [
+        4494,
+        "2e714c787c8edb98b05432685cddb634add2de4d4e645f653d68251ef72ba011"
+      ],
+      "generation_config.json": [
+        245,
+        "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+      ],
+      "merges.txt": [
+        1671839,
+        "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+      ],
+      "model.safetensors": [
+        1829344272,
+        "180b3b10eb1c9f1b4db7806d5475bae3071c0243c299d49926bab1da3b6946f6"
+      ],
+      "preprocessor_config.json": [
+        127,
+        "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+      ],
+      "speech_tokenizer/config.json": [
+        2336,
+        "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+      ],
+      "speech_tokenizer/configuration.json": [
+        76,
+        "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+      ],
+      "speech_tokenizer/model.safetensors": [
+        682293092,
+        "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+      ],
+      "speech_tokenizer/preprocessor_config.json": [
+        234,
+        "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+      ],
+      "tokenizer_config.json": [
+        7344,
+        "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+      ],
+      "vocab.json": [
+        2776833,
+        "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      ]
+    }
   },
   "tokenizer": {
     "repo": "Qwen/Qwen3-TTS-Tokenizer-12Hz",
@@ -17,12 +109,88 @@
   "expressive": {
     "repo": "openbmb/VoxCPM2",
     "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
-    "license": "apache-2.0"
+    "license": "apache-2.0",
+    "local_files": {
+      "audiovae.pth": [
+        376951122,
+        "94b5d51e107e0507d4acc976cfdadb64edd6fd06d1f751dadbf2fd1594274bf1"
+      ],
+      "config.json": [
+        4336,
+        "405f0dcd92f7feba6011ed4eac5c8d4f74cba9712f07fd5cfa3063bbdd95402c"
+      ],
+      "model.safetensors": [
+        4580080592,
+        "f7f964cfa9da23653baec6e6f7750719977ad944ed9f95fe52fe3a620506891d"
+      ],
+      "special_tokens_map.json": [
+        1632,
+        "068594063e37662c02b21acf42ebb334ef6a74fb810e68a2368f88f08351de76"
+      ],
+      "tokenization_voxcpm2.py": [
+        2895,
+        "84489ea32b6ee0cae22ed5480cacb6df85c46624c3119be9a2021c3649a12729"
+      ],
+      "tokenizer.json": [
+        3676772,
+        "f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20"
+      ],
+      "tokenizer_config.json": [
+        5059,
+        "e78a3ebb48a0b9437efd1823b6b726c823da89e49dd8bcc90c02419d9baa772b"
+      ]
+    }
   },
   "asr": {
     "repo": "openai/whisper-large-v3-turbo",
     "revision": "41f01f3fe87f28c78e2fbf8b568835947dd65ed9",
-    "license": "mit"
+    "license": "mit",
+    "local_files": {
+      "added_tokens.json": [
+        34648,
+        "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0"
+      ],
+      "config.json": [
+        1256,
+        "c5b526b3e3cd64cd8940dabb45e8ba726629e22d8ed389c29b552f9140daf04a"
+      ],
+      "generation_config.json": [
+        3772,
+        "cce11bfe3aaa6ae9e072ea2637caaec8795e68d9b67e655a5af16ee509681a4c"
+      ],
+      "merges.txt": [
+        493869,
+        "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6"
+      ],
+      "model.safetensors": [
+        1617824864,
+        "542566a422ae4f3fd23f1ba11add198fca01bbf82e66e6a2857b3f608b1eb9d1"
+      ],
+      "normalizer.json": [
+        52666,
+        "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd"
+      ],
+      "preprocessor_config.json": [
+        340,
+        "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+      ],
+      "special_tokens_map.json": [
+        2186,
+        "baea4ea09372eb4fca86b4e4346139fd73cb807d5087e9de0948e971739c3e74"
+      ],
+      "tokenizer.json": [
+        2710337,
+        "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
+      ],
+      "tokenizer_config.json": [
+        282843,
+        "844b642c73a91359722f47b35705f7174686df33d252695d8572cf9ac03a6389"
+      ],
+      "vocab.json": [
+        1036558,
+        "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387"
+      ]
+    }
   },
   "chatterbox": {
     "repo": "ResembleAI/chatterbox",

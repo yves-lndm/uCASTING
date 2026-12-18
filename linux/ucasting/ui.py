@@ -124,7 +124,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         for i,control in enumerate((self.age,self.pitch,self.usage,self.favorite_filter,self.compact_button)):
             control.setMinimumWidth(0);control.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed);grid.addWidget(control,i//2,i%2)
         fs.addLayout(grid)
-        extra,el=row();self.source_filter=QLineEdit();self.source_filter.setPlaceholderText('Source, personnage ou étiquette de voix clonée…');self.source_filter.textChanged.connect(self.refresh_voices);el.addWidget(self.source_filter,1);self.batch_button=button('Générer la bibliothèque',self.guard(self.generate_library_batch),'ghost','voices');el.addWidget(self.batch_button);self.batch_stop=button('Pause',self.pause_library_batch,'ghost');self.batch_stop.hide();el.addWidget(self.batch_stop);fs.addWidget(extra);vl.addWidget(filters)
+        extra,el=row();self.source_filter=QLineEdit();self.source_filter.setPlaceholderText('Source, personnage, personne, comédien ou étiquette…');self.source_filter.textChanged.connect(self.refresh_voices);el.addWidget(self.source_filter,1);self.batch_button=button('Générer la bibliothèque',self.guard(self.generate_library_batch),'ghost','voices');el.addWidget(self.batch_button);self.batch_stop=button('Pause',self.pause_library_batch,'ghost');self.batch_stop.hide();el.addWidget(self.batch_stop);fs.addWidget(extra);vl.addWidget(filters)
         self.voice_container=QWidget();self.voice_grid=QGridLayout(self.voice_container);self.voice_grid.setContentsMargins(0,0,4,0);self.voice_grid.setSpacing(12);self.voice_grid.setAlignment(Qt.AlignTop)
         self.voice_scroll=scroll(self.voice_container);vl.addWidget(self.voice_scroll,1);self.more=button('Afficher davantage de voix',self.show_more,'ghost');vl.addWidget(self.more)
         self.cast_layout.addWidget(self.library_panel,6)
@@ -185,6 +185,11 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.auto_transcribe=QCheckBox('Transcrire automatiquement si le texte est vide');self.auto_transcribe.setChecked(True);cl.addWidget(self.auto_transcribe)
         self.asr_hint=label('Whisper local · relisez le texte reconnu avant de cloner.','Small',True);cl.addWidget(self.asr_hint);ml.addWidget(clip,3)
         record,rl=panel();rl.addWidget(label('03   AJOUT À LA BIBLIOTHÈQUE','Section'));rl.addWidget(label('Nom de la voix','Muted'));self.clone_name=QLineEdit();self.clone_name.setPlaceholderText('Ex. La voix du narrateur');rl.addWidget(self.clone_name)
+        self.clone_person=QLineEdit()
+        self.clone_dubber=QLineEdit()
+        for title, field in [('Personne clonée', self.clone_person), ('Comédien de doublage', self.clone_dubber)]:
+            rl.addWidget(label(title,'Muted'))
+            rl.addWidget(field)
         rl.addWidget(label('Ou remplacer une référence existante','Muted'));self.clone_target=QComboBox();self.clone_target.currentIndexChanged.connect(self.clone_target_changed);rl.addWidget(self.clone_target)
         self.clone_mode=label('Nouvelle voix','Small',True);rl.addWidget(self.clone_mode);rl.addStretch();self.rights=QCheckBox('Je dispose des droits sur cette voix.');rl.addWidget(self.rights)
         rl.addWidget(button('Enregistrer la référence',self.guard(self.clone),'primary','clone'));ml.addWidget(record,2);layout.addWidget(middle);layout.addStretch();self.clone_page=scroll(page);self.stack.addWidget(self.clone_page)
@@ -294,7 +299,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         for v in self.store.voices():
             if self.usage.currentData()=='used' and v['id'] not in used:continue
             if self.usage.currentData()=='unused' and v['id'] in used:continue
-            if metadata and metadata not in ' '.join([v.get('source',''),v.get('character',''),' '.join(v.get('tags',[]))]).casefold():continue
+            if metadata and metadata not in ' '.join([v.get('source',''),v.get('character',''),v.get('person') or '',v.get('dubber') or '',' '.join(v.get('tags',[]))]).casefold():continue
             if self.page=='cloned' and not v.get('refAudio'):continue
             if self.gender=='clones' and not v.get('refAudio'):continue
             if self.gender not in ('','clones') and v['gender']!=self.gender:continue
@@ -319,14 +324,17 @@ class App(LinesUI,ProjectUI,QMainWindow):
         for i,v in enumerate(voices[:self.limit]):
             key=v['id'];chosen=key==assigned;card=ClickCard(lambda k=key:self.pick_voice(k),'Voice',chosen);layout=QVBoxLayout(card);layout.setContentsMargins(15,15,15,15);layout.setSpacing(10)
             head,hl=row(6);name=label(v['name'],'Name');hl.addWidget(name,1);star=button('★' if key in self.favorites else '☆',lambda k=key:self.toggle_favorite(k),'star');star.setCheckable(True);star.setChecked(key in self.favorites);star.setFixedSize(28,27);hl.addWidget(star);layout.addWidget(head)
+            tone=TONES.get(v['tone'],v['tone'])
+            if self.page=='cloned' and v.get('person'):
+                tone=v['person']+' · '+tone
             if self.compact:
-                layout.setContentsMargins(12,10,12,10);layout.setSpacing(5);layout.addWidget(label(TONES.get(v['tone'],v['tone']),'Small'))
+                layout.setContentsMargins(12,10,12,10);layout.setSpacing(5);layout.addWidget(label(tone,'Small'))
                 compact_row,co=row(8);b=button('',lambda k=key:self.preview_voice(k),'play','play');b.setFixedSize(30,30);co.addWidget(b)
                 rel=v['samples'].get(self.lang.currentData()) or v.get('refAudio');co.addWidget(Waveform(self.store.audio/rel if rel else None),1)
                 if self.page=='casting':co.addWidget(button('✓' if chosen else 'Choisir',lambda k=key:self.assign(k),'success' if chosen else 'ghost'))
                 layout.addWidget(compact_row);card.setFixedHeight(120);self.voice_grid.addWidget(card,i//columns,i%columns);continue
             layout.addWidget(label(GENDERS.get(v['gender'],v['gender'])+' · '+AGES.get(v['age'],v['age']),'Small'))
-            layout.addWidget(label(TONES.get(v['tone'],v['tone']),'Muted',True))
+            layout.addWidget(label(tone,'Muted',True))
             rel=v['samples'].get(self.lang.currentData()) or v.get('refAudio');path=self.store.audio/rel if rel else None
             audio,al=row(10);play=button('',lambda k=key:self.preview_voice(k),'play','play');play.setFixedSize(34,34);al.addWidget(play);al.addWidget(Waveform(path),1);layout.addWidget(audio)
             bottom,bo=row(5);bo.addWidget(label(' · '.join(l.upper() for l in v['samples']) or 'Extrait à créer','Small'),1)
@@ -344,6 +352,9 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.profile_name.setText(v['name']);self.profile_info.setText(GENDERS.get(v['gender'],v['gender'])+' · '+TONES.get(v['tone'],v['tone'])+'\nÉchantillons : '+(' · '.join(l.upper() for l in v['samples']) or 'à générer'))
         self.profile_recipe.setPlainText(v.get('refText') or v['recipe']);self.replace_button.setVisible(bool(v.get('refAudio')));self.edit_voice_button.setVisible(bool(v.get('refAudio')));self.delete_voice_button.setVisible(bool(v.get('refAudio')))
         if v.get('source') or v.get('character'):self.profile_info.setText(self.profile_info.text()+'\n'+v.get('source','')+' · '+v.get('character',''))
+        for key, title in [('person','Personne clonée'), ('dubber','Comédien de doublage')]:
+            if v.get(key):
+                self.profile_info.setText(self.profile_info.text()+'\n'+title+' : '+v[key])
     def generate_library(self):
         self.generate_audio(self.library_text.toPlainText(),self.library_mode,self.library_emotion,self.library_style)
     def generate_library_batch(self):
@@ -493,11 +504,21 @@ class App(LinesUI,ProjectUI,QMainWindow):
         for v in self.store.voices():
             if v.get('refAudio'):self.clone_target.addItem(v['name'],v['id'])
         self.clone_target.blockSignals(False)
+        self.clone_target_changed(0)
     def clone_target_changed(self,index):
         self.replacing=self.clone_target.itemData(index)
+        for field in (self.clone_person, self.clone_dubber):
+            field.setEnabled(not self.replacing)
         if self.replacing:
-            v=self.store.voice(self.replacing);self.clone_name.setText(v['name']);self.transcript.setPlainText(v.get('refText',''));self.clone_mode.setText('Remplacement : identité, fiche et casting conservés.');self.clone_name.setEnabled(False)
-        else:self.clone_mode.setText('Nouvelle voix');self.clone_name.setEnabled(True)
+            v=self.store.voice(self.replacing)
+            self.clone_person.setText(v.get('person') or '')
+            self.clone_dubber.setText(v.get('dubber') or '')
+            self.clone_name.setText(v['name']);self.transcript.setPlainText(v.get('refText',''));self.clone_mode.setText('Remplacement : identité, fiche et casting conservés.');self.clone_name.setEnabled(False)
+        else:
+            self.clone_mode.setText('Nouvelle voix')
+            self.clone_name.setEnabled(True)
+            self.clone_person.clear()
+            self.clone_dubber.clear()
         self.rights.setChecked(False)
     def prepare_replacement(self):
         if not self.selected_voice or not self.store.voice(self.selected_voice).get('refAudio'):raise ValueError('Choisissez une voix clonée.')
@@ -506,6 +527,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
         if not self.rights.isChecked():raise ValueError('Confirmez vos droits sur cette référence vocale.')
         file,name,text,lang=self.clone_file.text(),self.clone_name.text(),self.transcript.toPlainText().strip(),self.lang.currentData();start,seconds=self.start.value(),self.seconds.value();replace=self.replacing
         if not file or not text and not self.auto_transcribe.isChecked():raise ValueError('Choisissez un fichier puis transcrivez l’extrait ou activez la transcription automatique.')
+        person, dubber = self.clone_person.text(), self.clone_dubber.text()
         auto_language=self.asr_language.currentData()
         def done(v):
             code=next(iter(v['samples']),None);index=self.lang.findData(code)
@@ -516,7 +538,7 @@ class App(LinesUI,ProjectUI,QMainWindow):
             if not transcript:
                 result=engine.transcribe(self.store,file,auto_language,start,seconds);transcript=result['text'];actual_lang=result['language']
                 if actual_lang not in LANGUAGES:raise ValueError('Langue reconnue non disponible pour le clonage fidèle : '+actual_lang)
-            return engine.replace_clone(self.store,replace,file,transcript,actual_lang,start,seconds) if replace else engine.import_clone(self.store,file,name,transcript,actual_lang,start,seconds)
+            return engine.replace_clone(self.store,replace,file,transcript,actual_lang,start,seconds) if replace else engine.import_clone(self.store,file,name,transcript,actual_lang,start,seconds,person=person,dubber=dubber)
         self.work(prepare,done,'Préparation locale de la référence et transcription si nécessaire…')
     def build_sfx(self):
         page=QWidget();layout=QVBoxLayout(page);layout.setContentsMargins(0,0,0,0)
@@ -534,8 +556,8 @@ class App(LinesUI,ProjectUI,QMainWindow):
         self.store.edit_character(self.project_id,self.character_id,sfx=str(Path(self.last_sfx).relative_to(self.store.audio)));self.status.setText('Bruitage associé au personnage ; il sera inclus dans casting.json.')
     def manage_model(self,key,remove=False):
         if remove and QMessageBox.question(self,'Supprimer le modèle','Supprimer uniquement les poids privés de ce modèle ? Ils pourront être téléchargés à nouveau. Les voix et projets seront conservés.')!=QMessageBox.Yes:return
-        def done(_):self.refresh_models();self.status.setText('Modèle retiré.' if remove else 'Modèle téléchargé et vérifié.')
-        self.work(lambda:engine.remove_model(self.store,key) if remove else engine.download_model(self.store,key),done,'Suppression du modèle privé…' if remove else 'Téléchargement du modèle dans le cache privé…')
+        def done(_):self.refresh_models();self.status.setText('Modèle retiré.' if remove else 'Modèle disponible et vérifié.')
+        self.work(lambda:engine.remove_model(self.store,key) if remove else engine.download_model(self.store,key),done,'Suppression du modèle privé…' if remove else 'Vérification du modèle et téléchargement si nécessaire…')
     def refresh_cache(self):
         files=engine.preview_files(self.store)
         size=sum(p.stat().st_size for p in files)
@@ -561,7 +583,9 @@ class App(LinesUI,ProjectUI,QMainWindow):
             model=engine.MODELS[key];state=engine.model_status(key);installed=state['installed']
             card,layout=panel();head,hl=row();hl.addWidget(label(title,'Name'),1);hl.addWidget(badge(('Poids prêts · serveur requis' if installed else 'À télécharger') if key=='fish' else ('Poids prêts · accès activé' if installed else 'Accès HF requis') if key=='sfx' else '● Installé' if installed else 'À installer','green' if installed and key not in ('fish','sfx') else 'amber'));layout.addWidget(head);layout.addWidget(label(desc,'Muted',True));
             if key in ADDONS:layout.addWidget(label('Moteur privé prêt' if interpreter(key).is_file() else 'Moteur privé à installer','Small'))
-            layout.addWidget(label(model['license']+' · '+model['repo']+f' · {state["bytes"]/1e9:.2f} Go sur disque','Small'));actions,al=row();al.addStretch();al.addWidget(button('Installer / télécharger',self.guard(lambda k=key:self.manage_model(k,False)),'ghost','import'));remove=button('Supprimer',self.guard(lambda k=key:self.manage_model(k,True)),'ghost','trash');remove.setEnabled(bool(state['bytes']));al.addWidget(remove);layout.addWidget(actions);self.model_cards.addWidget(card)
+            if installed:
+                layout.addWidget(label(('Partagé · vérification SHA-256 avant calcul · ' if state['shared'] else 'Cache · ')+state['location'],'Small',True))
+            layout.addWidget(label(model['license']+' · '+model['repo']+f' · {state["bytes"]/1e9:.2f} Go en cache privé','Small'));actions,al=row();al.addStretch();al.addWidget(button('Installer / télécharger',self.guard(lambda k=key:self.manage_model(k,False)),'ghost','import'));remove=button('Supprimer',self.guard(lambda k=key:self.manage_model(k,True)),'ghost','trash');remove.setEnabled(state['removable']);al.addWidget(remove);layout.addWidget(actions);self.model_cards.addWidget(card)
         self.model_cards.addWidget(label('L’inférence utilise le moteur privé mCASTING. Aucun environnement Python tiers n’est modifié.','Small',True))
     def resizeEvent(self,event):
         super().resizeEvent(event)

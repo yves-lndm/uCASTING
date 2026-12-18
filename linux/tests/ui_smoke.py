@@ -66,13 +66,44 @@ def run():
             application.processEvents()
             time.sleep(.02)
         assert not window.error and not trial.exists() and not window.cache_button.isEnabled()
+        from PySide6.QtWidgets import QDialog, QLineEdit
+        window.navigate('clone')
+        window.clone_file.setText(str(Path(tmp)/'test.wav'))
+        with wave.open(window.clone_file.text(),'w') as f:
+            f.setparams((1,2,24000,0,'NONE',''))
+            f.writeframes(b'\0\0'*48000)
+        window.clone_name.setText('Test')
+        window.transcript.setPlainText('Bonjour')
+        window.clone_person.setText('Alix')
+        window.clone_dubber.setText('Lou')
+        window.rights.setChecked(True)
+        window.clone()
+        deadline=time.monotonic()+15
+        while window.busy and time.monotonic()<deadline:
+            application.processEvents()
+            time.sleep(.02)
+        assert not window.busy and not window.error,window.error
+        window.navigate('cloned')
+        window.source_filter.setText('ALIX')
+        clone,=window.filtered_voices()
+        assert clone['dubber']=='Lou'
+        window.pick_voice(clone['id'])
+        def edit(dialog):
+            assert dialog.findChild(QLineEdit,'person').text()=='Alix'
+            dialog.findChild(QLineEdit,'dubber').setText('Camille')
+            return QDialog.Accepted
+        with patch.object(QDialog,'exec',edit):
+            window.edit_voice_profile()
+        window.source_filter.setText('camille')
+        assert window.filtered_voices()[0]['person']=='Alix'
+        window.source_filter.clear()
         if os.environ.get('UCASTING_SCREENSHOTS'):
             directory=Path(os.environ['UCASTING_SCREENSHOTS']);directory.mkdir(parents=True,exist_ok=True);window.resize(1680,1000)
             for page in ['lines','casting']:
                 window.navigate(page);window.status.setText('Démonstration avec des données synthétiques.')
                 if page=='casting':window.details_tabs.setCurrentIndex(1)
                 application.processEvents();window.grab().save(str(directory/('ui-'+page+'.png')))
-        result=dict(preview_controls=True,toolkit='Qt/PySide6',mapped=True,project=True,character=True,assignment=True,export=True,reimport=True,filter=True,favorites=True,seven_pages=True,line_library=True,inbox_import=True,line_assignment=True,assigned_casting_export=True,line_csv_export=True,generation_controls_visible_at_minimum_size=True)
+        result=dict(clone_names=True,preview_controls=True,toolkit='Qt/PySide6',mapped=True,project=True,character=True,assignment=True,export=True,reimport=True,filter=True,favorites=True,seven_pages=True,line_library=True,inbox_import=True,line_assignment=True,assigned_casting_export=True,line_csv_export=True,generation_controls_visible_at_minimum_size=True)
         window.close();QCoreApplication.sendPostedEvents(None,QEvent.DeferredDelete)
         from scroll_smoke import run as scroll_test
         result.update(scroll_test());return result

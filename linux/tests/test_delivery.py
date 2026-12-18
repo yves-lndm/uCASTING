@@ -17,6 +17,15 @@ class DeliveryTests(unittest.TestCase):
     def fake_worker(self,request):
         Path(request['output']).write_bytes(b'generated')
         return dict(model='openbmb/VoxCPM2' if request['kind']=='expressive' else 'Qwen/Base',mode=request['kind'],instruction=request.get('instruction'),device='cuda:0')
+    def test_credits_preserve_existing_audio(self):
+        self.voice.update(refAudio='ref.wav',refText='Bonjour')
+        self.store.save('voices',[self.voice])
+        with patch('ucasting.engine._run',side_effect=self.fake_worker) as run:
+            path=generate(self.store,self.voice['id'],'Bonjour')
+            self.store.update_voice(self.voice['id'],person='Alix',dubber='Lou')
+            self.assertEqual(generate(self.store,self.voice['id'],'Bonjour'),path)
+            self.assertEqual(run.call_count,1)
+
     def test_expression_routes_real_reference_and_separates_cache(self):
         with patch('ucasting.engine._run',side_effect=self.fake_worker) as run,patch('ucasting.engine.emotion_python',return_value=Path(sys.executable)):
             happy=generate(self.store,self.voice['id'],'Bonjour','fr',expressive=True,emotion='happy',seed=42)

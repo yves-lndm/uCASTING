@@ -9,6 +9,17 @@ from contextlib import contextmanager
 from pathlib import Path
 from .catalog import recipes, LANGUAGES, sample_text
 
+def set_clone_names(voice, person=None, dubber=None):
+    for key, value in (('person', person), ('dubber', dubber)):
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            raise ValueError('Nom invalide')
+        if value.strip():
+            voice[key] = value.strip()
+        else:
+            voice.pop(key, None)
+
 def uid(): return str(uuid.uuid4()).upper()
 
 def atomic_json(path, value):
@@ -41,7 +52,7 @@ class Store:
     def project(self, key): return find(self.projects(),key)
     def voice(self, key): return find(self.voices(),key)
     def update_voice(self,key,**values):
-        allowed={'name','character','source_kind','source','gender','tags'}
+        allowed={'name','person','dubber','character','source_kind','source','gender','tags'}
         if set(values)-allowed:raise ValueError('Champ de voix inconnu')
         if 'name' in values and not values['name'].strip():raise ValueError('Nom de voix requis')
         if values.get('source_kind','other') not in ('game','film','series','other'):raise ValueError('Type de source inconnu')
@@ -50,6 +61,7 @@ class Store:
         with self.lock():
             voices=self.voices();voice=find(voices,key)
             if not voice.get('refAudio'):raise ValueError('Seules les fiches des voix clonées sont modifiables')
+            set_clone_names(voice, values.pop('person', None), values.pop('dubber', None))
             voice.update(values);self.save('voices',voices);return voice
     def remove_voice(self,key):
         with self.lock():
