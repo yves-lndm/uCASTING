@@ -33,6 +33,10 @@ jobs:
         env:
           TAG: ${{ steps.detect.outputs.tag }}
         run: linux/scripts/rebase-upstream.sh "$TAG"
+      - name: Verify reviewed Swift contracts even without an upstream update
+        run: |
+          test -d Sources
+          python3 -m unittest linux.tests.test_upstream_contract -v
       - name: Install isolated pinned engine
         run: |
           linux/scripts/install-engine.sh
