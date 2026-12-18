@@ -14,6 +14,7 @@ enum L {
     static let tables: [String: [String: String]] = ["fr": fr, "en": en, "es": es, "it": it]
 
     private static let fr: [String: String] = [
+        "set.models": "Modèles IA", "set.models.choose": "Choisir…", "set.models.auto": "Automatique", "set.models.hf": "Cache Hugging Face",
         "nav.clones": "Voix clonées",
         "nav.clone.sub": "Cloner une voix",
         "clones.empty": "Aucune voix clonée pour l'instant.",
@@ -31,6 +32,10 @@ enum L {
         "clones.nogroup": "Aucun",
         "clones.unused": "jamais utilisée",
         "clones.character.ph": "Personnage d'origine (facultatif)",
+        "clones.person": "Personne clonée",
+        "clones.person.ph": "Nom de la personne clonée (facultatif)",
+        "clones.dubber": "Comédien de doublage",
+        "clones.dubber.ph": "Comédien qui double en français (facultatif)",
         "clones.title.ph": "Titre du jeu, du film ou de la série",
         "clones.tag.add": "+ étiquette",
         "mod.remove": "Désinstaller",
@@ -397,6 +402,7 @@ enum L {
         "upd.err.none": "Aucune version publiée.", "upd.err.download": "Téléchargement impossible.", "upd.err.signature": "Signature de la mise à jour invalide.", "upd.err.version": "La mise à jour n'est pas plus récente que la version installée.",
     ]
     private static let en: [String: String] = [
+        "set.models": "AI models", "set.models.choose": "Choose…", "set.models.auto": "Automatic", "set.models.hf": "Hugging Face cache",
         "nav.clones": "Cloned voices",
         "nav.clone.sub": "Clone a voice",
         "clones.empty": "No cloned voices yet.",
@@ -414,6 +420,10 @@ enum L {
         "clones.nogroup": "None",
         "clones.unused": "never used",
         "clones.character.ph": "Original character (optional)",
+        "clones.person": "Person cloned",
+        "clones.person.ph": "Name of the person cloned (optional)",
+        "clones.dubber": "Dubbing actor",
+        "clones.dubber.ph": "Actor who dubs it in English (optional)",
         "clones.title.ph": "Game, film or series title",
         "clones.tag.add": "+ tag",
         "mod.remove": "Uninstall",
@@ -780,6 +790,7 @@ enum L {
         "upd.err.none": "No published release.", "upd.err.download": "Download failed.", "upd.err.signature": "Invalid update signature.", "upd.err.version": "The update is not newer than the installed version.",
     ]
     private static let es: [String: String] = [
+        "set.models": "Modelos IA", "set.models.choose": "Elegir…", "set.models.auto": "Automático", "set.models.hf": "Caché de Hugging Face",
         "nav.clones": "Voces clonadas",
         "nav.clone.sub": "Clonar una voz",
         "clones.empty": "Aún no hay voces clonadas.",
@@ -797,6 +808,10 @@ enum L {
         "clones.nogroup": "Ninguno",
         "clones.unused": "nunca usada",
         "clones.character.ph": "Personaje original (opcional)",
+        "clones.person": "Persona clonada",
+        "clones.person.ph": "Nombre de la persona clonada (opcional)",
+        "clones.dubber": "Actor de doblaje",
+        "clones.dubber.ph": "Actor que lo dobla en español (opcional)",
         "clones.title.ph": "Título del juego, película o serie",
         "clones.tag.add": "+ etiqueta",
         "mod.remove": "Desinstalar",
@@ -1163,6 +1178,7 @@ enum L {
         "upd.err.none": "Ninguna versión publicada.", "upd.err.download": "Descarga imposible.", "upd.err.signature": "Firma de la actualización no válida.", "upd.err.version": "La actualización no es más reciente que la versión instalada.",
     ]
     private static let it: [String: String] = [
+        "set.models": "Modelli IA", "set.models.choose": "Scegli…", "set.models.auto": "Automatico", "set.models.hf": "Cache di Hugging Face",
         "nav.clones": "Voci clonate",
         "nav.clone.sub": "Clona una voce",
         "clones.empty": "Ancora nessuna voce clonata.",
@@ -1180,6 +1196,10 @@ enum L {
         "clones.nogroup": "Nessuno",
         "clones.unused": "mai usata",
         "clones.character.ph": "Personaggio originale (facoltativo)",
+        "clones.person": "Persona clonata",
+        "clones.person.ph": "Nome della persona clonata (facoltativo)",
+        "clones.dubber": "Doppiatore",
+        "clones.dubber.ph": "Doppiatore italiano (facoltativo)",
         "clones.title.ph": "Titolo del gioco, film o serie",
         "clones.tag.add": "+ etichetta",
         "mod.remove": "Disinstalla",

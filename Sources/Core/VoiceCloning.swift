@@ -46,8 +46,10 @@ public enum VoiceCloning {
         guard Engine.installed else { throw EngineError.notInstalled }
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("mcasting-stt-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(atPath: out.path + ".txt") }
+        let whisper = TTSModel.find("whisper")!
+        try Engine.ensure(whisper)
         _ = try Engine.withComputeLock {
-            try Engine.run(Engine.python, ["-m", "mlx_audio.stt.generate", "--model", TTSModel.find("whisper")!.repo,
+            try Engine.run(Engine.python, ["-m", "mlx_audio.stt.generate", "--model", whisper.runRepo,
                                            "--audio", wav.path, "--output-path", out.path, "--format", "txt"] + (lang.map { ["--language", $0.rawValue] } ?? []))
         }
         return ((try? String(contentsOfFile: out.path + ".txt", encoding: .utf8)) ?? "").trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "«»\"“”")))
@@ -56,7 +58,7 @@ public enum VoiceCloning {
     /// Enregistre la voix clonée : copie l'extrait dans la bibliothèque et ajoute la voix.
     @discardableResult
     public static func register(name: String, gender: Gender, prepared p: Prepared, refText: String, lang: Lang,
-                                character: String? = nil, sourceKind: String? = nil, sourceTitle: String? = nil, tags: [String]? = nil) throws -> Voice {
+                                character: String? = nil, person: String? = nil, dubber: String? = nil, sourceKind: String? = nil, sourceTitle: String? = nil, tags: [String]? = nil) throws -> Voice {
         let id = "clone-" + UUID().uuidString.prefix(8).lowercased()
         let rel = "clones/\(id).wav"
         let dest = Paths.audio.appendingPathComponent(rel)
@@ -66,7 +68,7 @@ public enum VoiceCloning {
                       recipe: "Cloned voice from a reference sample.", engine: "qwen3-base",
                       samples: [lang.rawValue: rel], custom: true, refAudio: rel, refText: refText, source: p.source)
         var voice = v
-        voice.character = character.flatMap { $0.isEmpty ? nil : $0 }; voice.sourceKind = sourceKind
+        voice.character = character.flatMap { $0.isEmpty ? nil : $0 }; voice.person = person.flatMap { $0.isEmpty ? nil : $0 }; voice.dubber = dubber.flatMap { $0.isEmpty ? nil : $0 }; voice.sourceKind = sourceKind
         voice.sourceTitle = sourceTitle.flatMap { $0.isEmpty ? nil : $0 }; voice.tags = tags.flatMap { $0.isEmpty ? nil : $0 }; voice.added = Date()
         var all = DataStore.voices(); all.append(voice); try DataStore.saveVoices(all)
         return voice
