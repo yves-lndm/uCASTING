@@ -139,8 +139,12 @@ class Lines:
             from . import engine
             voice=manifest.get('voice') or {};audio=packet_file(directory,voice.get('audio'))
             if not voice.get('name') or not voice.get('text'):raise ValueError('Nom et transcription de la voix requis')
-            value=engine.import_clone(self.store,str(audio),voice['name'],voice['text'],voice.get('lang','fr'),0,30)
-            self.store.update_voice(value['id'],**{k:voice[k] for k in ('character','gender','tags') if k in voice},source=title,source_kind=source.get('kind','other'))
+            app = (manifest.get('origin') or {}).get('app')
+            origin = ' · '.join([app, title]) if app else title
+            fields = {k: voice[k] for k in ('character','gender','tags') if voice.get(k) is not None}
+            fields.update(source=origin, source_kind=source.get('kind','other'))
+            engine.import_clone(self.store, str(audio), voice['name'], voice['text'],
+                                voice.get('lang','fr'), 0, 30, inbox=fields)
             return dict(kind='voice',title=title,count=1,voiceName=voice['name'])
         if manifest.get('kind')!='lines':raise ValueError('Type de paquet inconnu')
         rows=manifest.get('lines')

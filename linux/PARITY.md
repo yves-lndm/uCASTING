@@ -1,8 +1,14 @@
-# Parité fonctionnelle avec mCASTING v2.10.0
+# Parité fonctionnelle avec mCASTING v2.10.1
 
-Comparaison des sources officielles conservées dans `Sources/`, pas seulement des captures. État de uCASTING `2.10.0-linux.1`. Ce document décrit aussi les écarts : cette version n’est pas encore une copie fonctionnelle intégrale du Mac.
+Comparaison des sources officielles conservées dans `Sources/`, pas seulement des captures. État de uCASTING `2.10.1-linux.1`. Ce document décrit aussi les écarts : cette version n’est pas encore une copie fonctionnelle intégrale du Mac.
 
 Les essais de la bibliothèque suivent les règles de sélection et d’intonation de la version 2.9.1. Le mode expressif Ubuntu dirige VoxCPM2 sur le timbre enregistré. Le nettoyage est limité au nouveau cache des essais. Fish demande un serveur local opérationnel.
+
+## Changements de la version 2.10.1
+
+- L’export de projet conserve le type du personnage et toutes les langues, avec les dernières répliques de la langue principale. Les répliques simples restent une liste.
+- Un paquet Inbox de même nom et de même origine (application et titre) remplace la référence du clone en conservant son identifiant, ses crédits et ses attributions. Les étiquettes et le personnage sont conservés si le paquet les omet. Les essais obsolètes et les anciens extraits non partagés sont supprimés.
+- Les corrections d’affichage Swift concernent des fiches de voix distantes et la localisation des unités. L’interface Qt reste en français et ne propose pas ces fiches distantes.
 
 ## Changements de la version 2.10.0
 

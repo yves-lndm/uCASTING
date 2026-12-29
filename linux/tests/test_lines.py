@@ -48,6 +48,65 @@ class LineLibraryTests(unittest.TestCase):
         record=self.lines.search(sources=['packet'])['lines'][0];self.assertTrue(Path(record['audio']).is_file())
         self.lines.assign(self.pid,self.cid,record['id'],'original');self.lines.remove(source='packet');self.assertTrue(Path(record['audio']).is_file())
         bad=self.lines.inbox/'bad';bad.mkdir();manifest['lines'][0]['audio']='../../outside.wav';(bad/'manifest.json').write_text(json.dumps(manifest));self.assertEqual(self.lines.process_inbox(),[]);self.assertTrue(list((self.lines.inbox/'failed').glob('*/error.txt')))
+    def test_inbox_replaces_clone_and_preserves_credits(self):
+        packet = self.root/'voice'
+        packet.mkdir()
+        with wave.open(str(packet/'test.wav'), 'wb') as f:
+            f.setparams((1,2,24000,0,'NONE',''))
+            f.writeframes(b'\0\0'*2400)
+        voice = dict(name='Guide', audio='test.wav', text='Bonjour')
+        manifest = dict(format='mcasting-inbox/1', kind='voice', origin=dict(app='Studio'),
+                        source=dict(title='Test'), voice=voice)
+        def send():
+            (packet/'manifest.json').write_text(json.dumps(manifest))
+            self.lines.import_package(packet)
+        send()
+        old = self.store.voices()[-1]
+        key = old['id']
+        self.store.update_voice(key, person='Alice', dubber='Lou', tags=['jeu'], character='Ada')
+        self.store.edit_character(self.pid, self.cid, voiceID=key)
+        preview = self.store.audio/'preview'/('line-'+'a'*24+'.wav')
+        preview.parent.mkdir(exist_ok=True)
+        preview.touch()
+        preview.with_suffix('.wav.json').write_text(json.dumps(dict(voice_id=key)))
+        voice.update(text='Hello', lang='en')
+        send()
+        new = self.store.voice(key)
+        self.assertEqual([v for v in self.store.voices() if v.get('custom')], [new])
+        self.assertEqual((new['person'],new['dubber'],new['tags'],new['character']), ('Alice','Lou',['jeu'],'Ada'))
+        self.assertEqual(new['samples'], {'en':new['refAudio']})
+        self.assertEqual(new['refText'], 'Hello')
+        self.assertEqual(self.store.project(self.pid)['characters'][0]['voiceID'], key)
+        self.assertFalse((self.store.audio/old['refAudio']).exists())
+        self.assertFalse(preview.exists())
+        voice.update(tags='invalid')
+        with self.assertRaises(ValueError):
+            send()
+        self.assertEqual(self.store.voice(key), new)
+        voice.update(tags=['new'], character='Max')
+        manifest['origin']['app'] = 'Other'
+        send()
+        other = self.store.voices()[-1]
+        self.assertNotEqual(other['id'], key)
+        other['samples']['fr'] = new['refAudio']
+        self.store.save('voices', [new, other])
+        manifest['origin']['app'] = 'Studio'
+        send()
+        self.assertTrue((self.store.audio/new['refAudio']).exists())
+        self.assertEqual(self.store.voice(key)['tags'], ['new'])
+
+    def test_export_after_primary_language_merge(self):
+        self.store.import_project(dict(name='Projet test', characters=[
+            dict(name='Guide', kind='creature', lines=['Salut']), dict(name='Ami', lines=['Oui'])]))
+        exported = self.store.export_project(self.pid)
+        guide, friend = exported['characters']
+        self.assertEqual(guide['lines'], {'fr':['Salut'], 'en':['Hello']})
+        self.assertEqual(friend['lines'], ['Oui'])
+        self.store.remove_project(self.pid)
+        pid = self.store.import_project(exported)['project']
+        self.assertEqual(self.store.project(pid)['characters'][0]['kind'], 'creature')
+        self.assertEqual(self.store.export_project(pid)['characters'][0]['lines'], guide['lines'])
+
     def test_symlink_audio_is_rejected(self):
         outside=self.root/'outside.wav';outside.write_bytes(b'private');packet=self.root/'symlink';packet.mkdir();(packet/'audio.wav').symlink_to(outside)
         (packet/'manifest.json').write_text(json.dumps(dict(format='mcasting-inbox/1',kind='lines',source=dict(title='Bad'),lines=[dict(self.rows[0],audio='audio.wav')])))

@@ -51,13 +51,19 @@ class Store:
     def voices(self): return self.load('voices',recipes())
     def project(self, key): return find(self.projects(),key)
     def voice(self, key): return find(self.voices(),key)
-    def update_voice(self,key,**values):
+    @staticmethod
+    def validate_voice_fields(values):
         allowed={'name','person','dubber','character','source_kind','source','gender','tags'}
         if set(values)-allowed:raise ValueError('Champ de voix inconnu')
         if 'name' in values and not values['name'].strip():raise ValueError('Nom de voix requis')
         if values.get('source_kind','other') not in ('game','film','series','other'):raise ValueError('Type de source inconnu')
         if values.get('gender','man') not in ('man','woman','child','animal','creature'):raise ValueError('Genre de voix inconnu')
         if 'tags' in values and (not isinstance(values['tags'],list) or any(not isinstance(t,str) for t in values['tags'])):raise ValueError('Étiquettes invalides')
+        for key in ('source', 'character'):
+            if key in values and not isinstance(values[key], str):
+                raise ValueError('Champ de voix invalide')
+    def update_voice(self,key,**values):
+        self.validate_voice_fields(values)
         with self.lock():
             voices=self.voices();voice=find(voices,key)
             if not voice.get('refAudio'):raise ValueError('Seules les fiches des voix clonées sont modifiables')
@@ -156,7 +162,12 @@ class Store:
         p=self.project(key)
         chars=[]
         for c in p['characters']:
-            it=dict(id=c.get('key',c['id']),name=c['name'],role=c['role'],lines=c.get('altLines') or c['lines'])
+            lines = c['lines']
+            if c.get('altLines'):
+                lines = dict(c['altLines'])
+                if c['lines']:
+                    lines[p['lang']] = c['lines']
+            it=dict(id=c.get('key',c['id']),name=c['name'],role=c['role'],lines=lines)
             for a,b in [('notes','notes'),('kind','kind'),('lineCount','line_count'),('current','current_voice'),('assigned','assigned_lines'),('fx','fx'),('sfx','sfx')]:
                 if a in c: it[b]=c[a]
             if c.get('voiceID'): it['casting']=dict(voice_id=c['voiceID'],style=c.get('style',''),delivery=c.get('delivery','faithful'),emotion=c.get('emotion','neutral'))

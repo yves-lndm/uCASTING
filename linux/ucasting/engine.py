@@ -183,18 +183,25 @@ def transcribe(store,file,lang=None,start=0,seconds=20,device='auto'):
         subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-i',str(source),'-t',str(seconds),'-ac','1','-ar','16000',str(wav)],check=True)
         return _run(dict(kind='transcribe',audio=str(wav),lang=lang,device=device))
 
-def import_clone(store, file, name, transcript, lang='fr', start=0, seconds=20, *, person=None, dubber=None):
+def import_clone(store, file, name, transcript, lang='fr', start=0, seconds=20, *, person=None, dubber=None, inbox=None):
     if not name.strip() or not transcript.strip(): raise ValueError('Nom et transcription exacte requis')
     if lang not in LANGUAGES or start<0 or not 1<=seconds<=30: raise ValueError('Langue ou extrait invalide')
+    if inbox is not None:
+        store.validate_voice_fields(inbox)
+        old = next((v for v in store.voices() if v.get('custom') and v['name'] == name
+                    and v.get('source') == inbox['source']), None)
+        if old:
+            return replace_clone(store, old['id'], file, transcript, lang, start, seconds, inbox=inbox)
     identifier='clone-'+uid(); rel=identifier+'.wav'; dest=store.audio/rel
     subprocess.run(['ffmpeg','-nostdin','-v','error','-y','-ss',str(start),'-i',str(Path(file).resolve()),'-t',str(seconds),'-ac','1','-ar','24000',str(dest)],check=True)
     voice=dict(id=identifier,name=name,gender='man',age='adult',pitch='medium',tone='custom',recipe='',engine='qwen3-base',samples={lang:rel},custom=True,refAudio=rel,refText=transcript,source=str(file))
+    voice.update(inbox or {})
     set_clone_names(voice, person, dubber)
     with store.lock():
         voices=store.voices(); voices.append(voice); store.save('voices',voices)
     return voice
 
-def replace_clone(store, voice_id, file, transcript, lang='fr', start=0, seconds=20):
+def replace_clone(store, voice_id, file, transcript, lang='fr', start=0, seconds=20, *, inbox=None):
     """v2.8.0 replaceSource: stable identity/details/casting, fresh reference and cache."""
     if not transcript.strip(): raise ValueError('Transcription exacte requise')
     if lang not in LANGUAGES or start<0 or not 1<=seconds<=30: raise ValueError('Langue ou extrait invalide')
@@ -208,7 +215,8 @@ def replace_clone(store, voice_id, file, transcript, lang='fr', start=0, seconds
                 voices=store.voices(); v=next(v for v in voices if v['id']==voice_id)
                 if v.get('source') and not v.get('sourceTitle') and v['source'].startswith('mTALKIE · '):
                     v['sourceTitle']=v['source'].split(' · ',1)[1];v['sourceKind']=v.get('sourceKind','game')
-                v.update(refAudio=rel,refText=transcript,samples={lang:rel},source=str(file))
+                v.update(refAudio=rel,refText=transcript,samples={lang:rel})
+                v.update(inbox if inbox is not None else {'source': str(file)})
                 store.save('voices',voices)
         except Exception:
             dest.unlink(missing_ok=True);raise
@@ -217,7 +225,10 @@ def replace_clone(store, voice_id, file, transcript, lang='fr', start=0, seconds
             target=(store.audio/path).resolve()
             if path not in shared and target.is_relative_to(store.audio):target.unlink(missing_ok=True)
         # New requests include the changed reference in their hash, so old caches cannot be reused.
-        for path in store.audio.glob('line-*.wav.json'):
+        receipts = [p for p in preview_files(store) if p.suffix == '.json']
+        if inbox is None:
+            receipts.extend(store.audio.glob('line-*.wav.json'))
+        for path in receipts:
             try:
                 if json.loads(path.read_text()).get('voice_id')==voice_id:
                     path.with_suffix('').unlink(missing_ok=True);path.unlink()

@@ -2,7 +2,7 @@
 
 Portage Ubuntu de mCASTING, sous licence MIT. Projet amont : Starbudweiser & Claude Code. Portage : Yves, avec ChatGPT (OpenAI) — GPT-6, via Codex. Les mentions d’origine sont conservées.
 
-Version **2.10.0-linux.1**, issue du tag officiel **v2.10.0** (`61ea43b700e8894953e34bd61e2193fe3117551a`). L’historique amont est conservé. Le distant `upstream` désigne le dépôt officiel, `origin` le fork Ubuntu.
+Version **2.10.1-linux.1**, issue du tag officiel **v2.10.1** (`fdf613fc55e0ca1639b0b19e5cad1e5b81b89641`). L’historique amont est conservé. Le distant `upstream` désigne le dépôt officiel, `origin` le fork Ubuntu.
 
 ## Installation et lancement
 
